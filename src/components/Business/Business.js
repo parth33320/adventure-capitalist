@@ -4,6 +4,7 @@ import { CountDown } from '../CountDown';
 import { Progress } from '../Progress';
 import { v4 as uuidv4 } from 'uuid';
 import { increaseBalance, decreaseBalance, buyBusiness, setLastRun } from '../../redux/actions';
+import { sfx } from '../../utils/audio';
 import './Business.css';
 
 export function Business({id, name, price, lastRun, timeTaken, hasManager, quantityPurchased, icon, profit}) {
@@ -26,6 +27,7 @@ export function Business({id, name, price, lastRun, timeTaken, hasManager, quant
     setTimeAlreadyRun(0);
     setRunning(hasManager);
     dispatch(increaseBalance(profit));
+    if (!hasManager) sfx.cash();
     if (hasManager) {
       setUuid(uuidv4());
       dispatch(setLastRun(id));

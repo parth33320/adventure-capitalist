@@ -1,12 +1,14 @@
 .manager-btn {
-  font-size: 24px;
-  border: 2px solid #dedede;
-  padding: 10px 30px;
-  border-radius: 50%;
+  font-size: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  padding: 8px 14px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 .manager-btn.active {
-  background-color: #df8a4e;
+  background-color: var(--primary);
+  color: #111;
 }
 .manager {
   display: flex;
@@ -21,23 +23,23 @@
 }
 .manager .manager-name {
   font-size: 22px;
-  color: #df8a4e;
+  color: var(--primary);
 }
 .manager .manager-desc {
   font-size: 18px;
-  color: #666666;
+  color: var(--muted);
 }
 .manager button {
   padding: 10px;
   width: 150px;
-  font-size: 22px;
-  border-radius: 5px;
+  font-size: 16px;
+  border-radius: var(--radius);
   border: none;
   cursor: pointer;
 }
 .manager button:not([disabled]) {
-  background-color: #1993ce;
-  color: #ffffff;
+  background-color: var(--accent);
+  color: #0D1117;
 }
 .manager-list {
   max-height: 65vh;

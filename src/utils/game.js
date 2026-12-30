@@ -1,5 +1,6 @@
 import { getCloseTime } from '../localStorage';
 import { millisecondsToStr } from './time';
+import { getMultiplier } from '../redux/reducers/features';
 
 export const processBackgroundCalculating = state => {
 
@@ -12,7 +13,7 @@ export const processBackgroundCalculating = state => {
     if (item.quantityPurchased && item.hasManager && item.lastRun) {
       const elapsedSeconds = Math.floor((now - item.lastRun)/1000);
       const completedTimes = Math.floor(elapsedSeconds/item.timeTaken);
-      earning += completedTimes * item.profit;
+      earning += completedTimes * item.profit * getMultiplier(state.features, item.id);
       // Set new lastRun
       item.lastRun += completedTimes*item.timeTaken*1000;
     }
@@ -24,7 +25,7 @@ export const processBackgroundCalculating = state => {
     if (item.quantityPurchased && !item.hasManager && item.lastRun 
       && (closeTime - item.lastRun) < item.timeTaken * 1000)  {
       if ((now - item.lastRun) >= item.timeTaken * 1000) {
-        earning += item.profit;
+        earning += item.profit * getMultiplier(state.features, item.id);
       }
     }
     state.businesses[item.id] = item;

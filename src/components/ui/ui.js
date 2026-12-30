@@ -1,0 +1,102 @@
+import React from 'react';
+import './ui.css';
+
+// Bespoke SVG icons. No emoji anywhere in the UI.
+const PATHS = {
+  check: 'M3 8.5l3.2 3.2L13 4.8',
+  cross: 'M4 4l8 8M12 4l-8 8',
+  lock: 'M5 7V5.5a3 3 0 016 0V7M4 7h8v6H4z',
+  wrench: 'M10.5 2.5a3 3 0 00-2.8 4L2.5 11.7l1.8 1.8 5.2-5.2a3 3 0 004-2.8l-1.8 1.8-1.7-.4-.4-1.7z',
+  build: 'M2 13h12M4 13V6l4-3 4 3v7M7 13v-4h2v4',
+  speaker: 'M2 6h3l4-3v10l-4-3H2zM11.5 5.5a3.5 3.5 0 010 5',
+  mute: 'M2 6h3l4-3v10l-4-3H2zM11 6l4 4M15 6l-4 4',
+  hint: 'M8 2a4 4 0 00-2 7.4V11h4V9.4A4 4 0 008 2zM6.5 13.5h3',
+  arrow: 'M6 3l5 5-5 5',
+  close: 'M3 3l10 10M13 3L3 13',
+  flask: 'M6 2h4M7 2v4L3 13h10L9 6V2',
+};
+
+export function Icon({ name, size = 16 }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill="none"
+      stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter"
+      aria-hidden="true" focusable="false">
+      <path d={PATHS[name] || ''} />
+    </svg>
+  );
+}
+
+// Button with explainable locked state: tapping while locked reports why.
+export function Button({ children, onClick, locked = false, reason = '', onBlocked, variant = 'default', waiting = false, ...rest }) {
+  const handle = e => {
+    if (waiting) return;
+    if (locked) {
+      if (onBlocked) onBlocked(reason);
+      return;
+    }
+    if (onClick) onClick(e);
+  };
+  const state = waiting ? 'waiting' : locked ? 'locked' : 'ready';
+  return (
+    <button type="button" className={`ui-btn ui-btn-${variant} is-${state}`}
+      aria-disabled={locked || waiting} onClick={handle} {...rest}>
+      {locked && <Icon name="lock" size={14} />}
+      {waiting && <span className="ui-spinner" aria-hidden="true" />}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+// Custom toggle (not a browser checkbox).
+export function Toggle({ checked, onChange, label }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label}
+      className={'ui-toggle' + (checked ? ' on' : '')} onClick={() => onChange(!checked)}>
+      <span className="ui-toggle-knob" />
+      <span className="ui-toggle-text">{checked ? 'ON' : 'OFF'}</span>
+    </button>
+  );
+}
+
+// Custom stepper for numeric values (volume).
+export function Stepper({ value, min = 0, max = 10, onChange, label }) {
+  return (
+    <div className="ui-stepper" role="group" aria-label={label}>
+      <button type="button" aria-label={`Decrease ${label}`} disabled={value <= min}
+        onClick={() => onChange(Math.max(min, value - 1))}>-</button>
+      <span className="mono" aria-live="polite">{value}</span>
+      <button type="button" aria-label={`Increase ${label}`} disabled={value >= max}
+        onClick={() => onChange(Math.min(max, value + 1))}>+</button>
+    </div>
+  );
+}
+
+// Custom single-choice selector (not a browser radio group).
+export function ChoiceGroup({ options, value, onChange, label }) {
+  return (
+    <div className="ui-choices" role="radiogroup" aria-label={label}>
+      {options.map(o => (
+        <button type="button" key={o} role="radio" aria-checked={value === o}
+          className={'ui-choice' + (value === o ? ' selected' : '')} onClick={() => onChange(o)}>
+          <span className="ui-choice-mark">{value === o ? <Icon name="check" size={12} /> : null}</span>
+          <code>{o}</code>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Badge({ status }) {
+  const map = {
+    green: { icon: 'check', text: 'GREEN' },
+    red: { icon: 'cross', text: 'RED' },
+    mounted: { icon: 'build', text: 'MOUNTED' },
+    idle: { icon: 'flask', text: 'NOT RUN' },
+  };
+  const m = map[status] || map.idle;
+  return (
+    <span className={`ui-badge ui-badge-${status}`}>
+      <Icon name={m.icon} size={12} />{m.text}
+    </span>
+  );
+}

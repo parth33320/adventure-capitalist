@@ -49,3 +49,16 @@ The running businesses in the middle will be kept. Ex: you have a business with 
 - Buy X3, X10, X100 and Buy Max.
 - Design game assets, images. I only use css to style this game, but it's better to have graphic design to help the game looks more attractive for users.
 - Implement login with Facebook and post data to back-end when leaving, so users can play on multiple devices without starting from the beginning on a new device.
+
+## Empire.TDD build layer
+
+The game now has a self-constructing sandbox. Open **Build** in the sidebar to write the code that mounts a feature onto your empire.
+
+- `src/engine/sandbox.js` and `tddRunner.js`: in-browser evaluator and Red/Green runner (unit, integration, regression, security). The sandbox blocks risky APIs but is not a hard security boundary; player code only runs in the player's own tab.
+- `src/engine/blueprints.js`: baseline slices (routing, SQL injection, validation, ownership checks, and the three Lab 8 fixes). Reference solutions are in `blueprintSolutions.js` and are used by tests only.
+- `src/engine/director.js`: capped mercy drops, anti-arbitrage clamp, trace log, rule learning.
+- `src/engine/bots.js`, `balanceSim.js`, `dice.js`: bell-curve rivals, offline balance simulation, weighted quarter odds, Shark Tank and debt math. These are tested engine modules; their game screens are not built yet.
+- `src/engine/pitch.js`: pitch sanitizing, clustering, and the Proof-of-Learning ticket gate.
+- `scripts/daily-blueprint.js` and `.github/workflows/daily-blueprint.yml`: once-a-day Gemini job that opens a **draft** PR. Secrets (`GEMINI_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_PHONE`, `SMTP_URL`) live only in GitHub Actions Secrets.
+
+Scripts: `npm start` (port 3000), `npm test`, `npm run build`.

@@ -4,8 +4,8 @@
   text-align: center;
 }
 .come-back-info .away-time {
-  color: #df8a4e;
+  color: var(--primary);
 }
 .come-back-info .earning-amount {
-  color: #1993ce;
+  color: var(--accent);
 }

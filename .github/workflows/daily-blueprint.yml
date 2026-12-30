@@ -1,0 +1,50 @@
+name: Daily blueprint draft
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Run existing tests
+        run: CI=true npm test -- --watchAll=false
+      - name: Generate blueprint card (one Gemini call)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npm run daily
+      - name: Open draft pull request for owner review
+        id: pr
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: daily-blueprint/${{ github.run_id }}
+          title: 'Daily blueprint draft'
+          body: 'Machine-generated candidate. Review blueprints/drops/ before merging. Merge is manual.'
+          draft: true
+          add-paths: blueprints/drops/**
+      - name: Private alert
+        if: steps.pr.outputs.pull-request-url != ''
+        env:
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+          NOTIFY_PHONE: ${{ secrets.NOTIFY_PHONE }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          PR_URL: ${{ steps.pr.outputs.pull-request-url }}
+        run: |
+          if [ -z "$NOTIFY_EMAIL" ] || [ -z "$SMTP_URL" ]; then
+            echo "Alert secrets are not configured. Skipping alert."
+            exit 0
+          fi
+          printf 'Subject: Daily blueprint draft\n\nReview: %s\n' "$PR_URL" | \
+            curl --silent --show-error --url "$SMTP_URL" --ssl-reqd \
+              --mail-from "$NOTIFY_EMAIL" --mail-rcpt "$NOTIFY_EMAIL" --upload-file -
