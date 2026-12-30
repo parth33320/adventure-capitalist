@@ -1,4 +1,4 @@
-import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE } from './actionTypes';
+import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE, BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE } from './actionTypes';
 
 export const increaseBalance = amount => ({
   type: INCREASE_BALANCE,
@@ -56,3 +56,17 @@ export const consumeCrateAction = () => ({
 });
 
 export const spendTicket = () => ({ type: 'SPEND_TICKET' });
+
+// Macro layer. Each action moves cash and empire state together so it is atomic.
+export const borrowAction = (amount, rate) => ({ type: BORROW, payload: { amount, rate } });
+export const repayAction = amount => ({ type: REPAY, payload: { amount } });
+export const accrueAction = seconds => ({ type: ACCRUE, payload: { seconds } });
+export const sharkDealAction = (equityPct, cash) => ({ type: SHARK_DEAL, payload: { equityPct, cash, at: Date.now() } });
+export const declineOfferAction = () => ({ type: DECLINE_OFFER });
+export const quarterRolledAction = ({ message, cashDelta = 0, offer = null, raid = false, eventId }) => ({
+  type: QUARTER_ROLLED, payload: { message, cashDelta, offer, raid, eventId, at: Date.now() }
+});
+export const raidSettledAction = ({ playerDelta, shieldUntil = 0, message }) => ({
+  type: RAID_SETTLED, payload: { playerDelta, shieldUntil, message }
+});
+export const promoteAction = rank => ({ type: PROMOTE, payload: { rank } });

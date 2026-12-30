@@ -1,6 +1,8 @@
 // Baseline blueprint cards. Reference solutions live in blueprintSolutions.js and are
 // used only by the automated gate (tests and CI), never shown in the UI.
 
+import { EXTRA_BLUEPRINTS } from './curriculum';
+
 const spy = () => {
   const calls = [];
   const fn = (...a) => { calls.push(a); };
@@ -10,7 +12,7 @@ const spy = () => {
 
 const slice = cfg => ({ origin: 'baseline', hints: [], ...cfg });
 
-export const BLUEPRINTS = [
+const BASE_BLUEPRINTS = [
   slice({
     id: 'lemonade_profit',
     title: 'Lemonade Profit Route',
@@ -309,5 +311,7 @@ export const BLUEPRINTS = [
     ],
   }),
 ];
+
+export const BLUEPRINTS = [...BASE_BLUEPRINTS, ...EXTRA_BLUEPRINTS];
 
 export const getBlueprint = id => BLUEPRINTS.find(b => b.id === id);

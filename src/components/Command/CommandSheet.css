@@ -1,0 +1,45 @@
+/* Fixed overlay like the build drawer. When both are open, the sheet sits beside the drawer. */
+.command-sheet {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); z-index: 9;
+  display: flex; flex-direction: column; background: var(--surface);
+  border-left: 1px solid var(--border); box-shadow: -12px 0 32px rgba(0,0,0,.55);
+  animation: drawer-in .18s ease-out;
+}
+.command-sheet.with-drawer { right: min(560px, 100vw); }
+.command-sheet header { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.command-sheet h2 { margin: 0; font-size: 20px; color: var(--primary); flex: 1; }
+.command-sheet h3 { margin: 4px 0; font-size: 18px; }
+.command-sheet h4 { margin: 0 0 6px; }
+
+.odds { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.odds li { display: grid; grid-template-columns: 1fr 100px 56px; align-items: center; gap: 8px; }
+.odds .bar { height: 8px; background: var(--background); border: 1px solid var(--border); }
+.odds .bar i { display: block; height: 100%; background: var(--accent); }
+.odds .mono { text-align: right; }
+
+.card { margin: 12px 0; padding: 12px; background: var(--background); border: 1px solid var(--border); border-left: 3px solid var(--primary); }
+.card.danger { border-left-color: var(--destructive); }
+
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 8px 0; font-size: 14px; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; }
+.tier-distressed { color: var(--destructive); }
+.tier-strained { color: var(--primary); }
+.tier-manageable, .tier-none { color: var(--success); }
+
+.board-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+.notice.ok { color: var(--success); }
+.notice.bad { color: var(--destructive); }
+
+.rivals { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.rivals li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--background); border: 1px solid var(--border); }
+
+.ranks { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.ranks .done { color: var(--success); }
+.ranks .current { color: var(--primary); font-weight: 700; }
+
+.packet-canvas { display: block; width: 100%; max-width: 300px; border: 1px solid var(--border); background: var(--background); }
+
+.territory { margin: 12px 0; border: 1px solid var(--border); background: var(--background); }
+.territory canvas { display: block; width: 100%; height: 130px; }
+.territory .caption { padding: 6px 10px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }

@@ -42,3 +42,16 @@ export const processBackgroundCalculating = state => {
 
 // Only applicable for this game data Objects, values are objects and have order property
 export const objectToList = object => Object.values(object).sort((a, b) =>  a.order - b.order);
+
+// Rough income per second used for borrowing limits, raid power and event sizing.
+export const estimateIncomePerSec = state => {
+  const business = Object.values(state.businesses).reduce((sum, b) => {
+    if (!b.quantityPurchased) return sum;
+    const perCycle = b.profit * getMultiplier(state.features, b.id);
+    return sum + (perCycle / b.timeTaken) * (b.hasManager ? 1 : 0.4);
+  }, 0);
+  const passive = Object.values((state.features && state.features.mounted) || {})
+    .filter(m => m.effect.kind === 'passive')
+    .reduce((s, m) => s + m.effect.perSec, 0);
+  return business + passive;
+};

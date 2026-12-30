@@ -74,3 +74,7 @@
 .mercy { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .proof-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
 .queue { padding-left: 18px; font-size: 13px; color: var(--muted); }
+
+.unit-group { margin-bottom: 18px; }
+.unit-title { font-size: 15px; margin: 0; color: var(--foreground); }
+.unit-work { margin: 2px 0 8px; font-size: 12px; }

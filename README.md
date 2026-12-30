@@ -57,8 +57,17 @@ The game now has a self-constructing sandbox. Open **Build** in the sidebar to w
 - `src/engine/sandbox.js` and `tddRunner.js`: in-browser evaluator and Red/Green runner (unit, integration, regression, security). The sandbox blocks risky APIs but is not a hard security boundary; player code only runs in the player's own tab.
 - `src/engine/blueprints.js`: baseline slices (routing, SQL injection, validation, ownership checks, and the three Lab 8 fixes). Reference solutions are in `blueprintSolutions.js` and are used by tests only.
 - `src/engine/director.js`: capped mercy drops, anti-arbitrage clamp, trace log, rule learning.
-- `src/engine/bots.js`, `balanceSim.js`, `dice.js`: bell-curve rivals, offline balance simulation, weighted quarter odds, Shark Tank and debt math. These are tested engine modules; their game screens are not built yet.
+- `src/engine/bots.js`, `balanceSim.js`, `dice.js`: bell-curve rivals, offline balance simulation, weighted quarter odds, Shark Tank and debt math. Their screens live in the **Command** sheet (Quarter, Debt, Raids, Career).
 - `src/engine/pitch.js`: pitch sanitizing, clustering, and the Proof-of-Learning ticket gate.
 - `scripts/daily-blueprint.js` and `.github/workflows/daily-blueprint.yml`: once-a-day Gemini job that opens a **draft** PR. Secrets (`GEMINI_API_KEY`, `NOTIFY_EMAIL`, `NOTIFY_PHONE`, `SMTP_URL`) live only in GitHub Actions Secrets.
 
 Scripts: `npm start` (port 3000), `npm test`, `npm run build`.
+### Command sheet and map
+- **Quarter:** transparent weighted odds, 30-second market cooldown, Shark Tank offers (ownership never below 51%, 2-minute income burst).
+- **Debt:** borrow against a limit, interest compounds every 10 seconds, status shown as a text label.
+- **Raids:** active targets only, matched power bracket, stake risk, 15-minute recovery shield, bounty on serial raiders. Incoming raids start an optional packet-deflection action (mouse or arrow keys) or a "brace" button. Rivals are local bell-curve bots, not other players.
+- **Career:** Engineer to CEO through five hands-on boards (sprint triage, release sequencing, roadmap balancing, capital allocation, board pitch). Each rank adds +10% business income.
+- **Territory map:** top-down strip under your balance. Roads, Oceans, Skies and Planets open at 0, 5, 12 and 24 mounted features.
+
+### WEB103 coverage
+Units 1 to 10 each have slices (`src/engine/curriculum.js` plus `blueprints.js`), including the Project 1 to 4 rubrics, Milestone 1 and Final Milestone scoring, grading math, the 48-hour extension, and security hardening (XSS escaping, rate limiting, CSRF, headers, CORS, mass assignment, path traversal). Course slides and lab text were not copied; prompts are original.

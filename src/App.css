@@ -101,3 +101,4 @@ body {
 }
 .nudge .icon { color: var(--accent); }
 .modal .modal-content { border: 1px solid var(--border); border-radius: var(--radius); }
+.side-actions { display: grid; gap: 8px; }

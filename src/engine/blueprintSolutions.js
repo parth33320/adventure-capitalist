@@ -1,5 +1,7 @@
 // Reference solutions. Used only by the automated gate (tests and CI). Never import from UI code.
-export const SOLUTIONS = {
+import { EXTRA_SOLUTIONS } from './curriculumSolutions';
+
+const BASE = {
   lemonade_profit: {
     blanks: ['n * (price - cost)'],
     body: 'const n = Math.max(0, Math.floor(cups));\n  return n * (price - cost);',
@@ -36,3 +38,5 @@ export const SOLUTIONS = {
     fixed: "function logout(req, next) {\n  req.logout(function (err) {\n    if (err) {\n      return next(err);\n    }\n    req.session.destroy(function () {});\n  });\n}",
   },
 };
+
+export const SOLUTIONS = { ...BASE, ...EXTRA_SOLUTIONS };

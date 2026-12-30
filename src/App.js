@@ -8,7 +8,10 @@ import { BuildDrawer } from './components/BuildDrawer/BuildDrawer';
 import { Button, Icon, Toggle, Stepper } from './components/ui/ui';
 import { objectToList } from './utils/game';
 import { getMultiplier, getPassivePerSec } from './redux/reducers/features';
-import { increaseBalance } from './redux/actions';
+import { increaseBalance, accrueAction } from './redux/actions';
+import { CommandSheet } from './components/Command/CommandSheet';
+import { TerritoryMap } from './components/Command/TerritoryMap';
+import { rankPerk } from './engine/career';
 import { BLUEPRINTS } from './engine/blueprints';
 import { nextNudge } from './engine/director';
 import { getAudioSettings, setAudioSettings } from './utils/audio';
@@ -20,9 +23,11 @@ function App() {
   const businesses = useSelector(state => state.businesses);
   const awayEarning = useSelector(state => state.awayEarning);
   const features = useSelector(state => state.features);
+  const empire = useSelector(state => state.empire);
   const [awayEarningShow, setAwayEarningShow] = useState(false);
   const [guideModalShow, setGuideModalShow] = useState(false);
   const [drawer, setDrawer] = useState({ open: false, id: null });
+  const [commandOpen, setCommandOpen] = useState(false);
   const [audio, setAudio] = useState(getAudioSettings());
 
   const passive = getPassivePerSec(features);
@@ -49,6 +54,18 @@ function App() {
     return () => clearInterval(t);
   }, [passive, dispatch]);
 
+  // Debt interest compounds every 10 seconds.
+  useEffect(() => {
+    if (empire.debt <= 0) return undefined;
+    const t = setInterval(() => dispatch(accrueAction(10)), 10000);
+    return () => clearInterval(t);
+  }, [empire.debt > 0, dispatch]); // eslint-disable-line
+
+  // Pending raids open the command sheet so the player can defend.
+  useEffect(() => { if (empire.pendingRaid) setCommandOpen(true); }, [empire.pendingRaid]);
+
+  const incomeShare = (empire.equityOwned / 100) * rankPerk(empire.rank) * (empire.burstUntil > Date.now() ? 1.5 : 1);
+
   const updateAudio = patch => {
     setAudioSettings(patch);
     setAudio(getAudioSettings());
@@ -64,6 +81,9 @@ function App() {
             <Button variant="accent" onClick={() => setDrawer({ open: true, id: null })}>
               <Icon name="build" /> Build
             </Button>
+            <Button variant="accent" onClick={() => setCommandOpen(true)}>
+              <Icon name="flask" /> Command
+            </Button>
           </div>
           <div className="audio-controls">
             <Icon name={audio.muted ? 'mute' : 'speaker'} />
@@ -76,6 +96,7 @@ function App() {
             <span>${balance.amount.toLocaleString()}</span>
             {!!passive && <span className="passive mono">+${passive}/s</span>}
           </div>
+          <TerritoryMap />
           {nudge.kind !== 'none' && (
             <div className="nudge" role="status">
               <Icon name="hint" />
@@ -85,7 +106,7 @@ function App() {
           )}
           <div className="businesses">
             {objectToList(businesses).map(item =>
-              <Business {...item} profit={item.profit * getMultiplier(features, item.id)}
+              <Business {...item} profit={item.profit * getMultiplier(features, item.id) * incomeShare}
                 timeTaken={item.timeTaken*1000} key={item.id} />
             )}
           </div>
@@ -96,6 +117,9 @@ function App() {
       }
       {guideModalShow &&
         <GuideModal onClose={() => setGuideModalShow(false)}/>
+      }
+      {commandOpen &&
+        <CommandSheet withDrawer={drawer.open} onClose={() => setCommandOpen(false)} />
       }
       {drawer.open &&
         <BuildDrawer key={drawer.id || 'list'} initialId={drawer.id} onClose={() => setDrawer({ open: false, id: null })} />

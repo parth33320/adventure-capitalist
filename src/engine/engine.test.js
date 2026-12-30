@@ -217,3 +217,23 @@ describe('pitches and proof of learning', () => {
     expect(ticketStatus(p, '2026-01-01').eligible).toBe(false);
   });
 });
+
+describe('curriculum coverage and effect bounds', () => {
+  test('every WEB103 unit 1 to 10 has at least one slice', () => {
+    for (let n = 1; n <= 10; n++) {
+      expect(BLUEPRINTS.some(b => b.unit === `web103-u${n}`)).toBe(true);
+    }
+  });
+  test('slice ids are unique', () => {
+    const ids = BLUEPRINTS.map(b => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  test('every effect stays inside the Director caps', () => {
+    BLUEPRINTS.forEach(b => {
+      const e = b.effect;
+      if (e.kind === 'multiplier') expect(e.factor).toBeLessThanOrEqual(3);
+      if (e.kind === 'passive') expect(e.cost / e.perSec).toBeGreaterThanOrEqual(5);
+      if (e.kind === 'security') expect(e.coverage).toBeLessThanOrEqual(0.25);
+    });
+  });
+});

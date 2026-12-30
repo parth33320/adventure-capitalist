@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { BLUEPRINTS, getBlueprint } from '../../engine/blueprints';
+import { UNITS } from '../../engine/curriculum';
 import { runSuite, fillTemplate } from '../../engine/tddRunner';
 import { mercyFor, clampEconomy } from '../../engine/director';
 import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction } from '../../redux/actions';
@@ -235,17 +236,29 @@ export function BuildDrawer({ initialId, onClose }) {
           <Slice key={selected.id} blueprint={selected} onBack={() => setSelectedId(null)} />
         )}
         {tab === 'slices' && !selected && (
-          <ul className="slice-list">
-            {sorted.map(b => (
-              <li key={b.id}>
-                <button type="button" onClick={() => setSelectedId(b.id)}>
-                  <span className="slice-title">{b.title}</span>
-                  <span className="slice-meta mono">{b.unit} / {b.niche}{b.debug ? ' / debug' : ''}</span>
-                  <Badge status={mounted[b.id] ? 'mounted' : 'idle'} />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div>
+            {UNITS.map(u => {
+              const slices = sorted.filter(b => b.unit === `web103-u${u.n}`);
+              const done = slices.filter(b => mounted[b.id]).length;
+              return (
+                <section key={u.n} className="unit-group">
+                  <h3 className="unit-title">Unit {u.n}: {u.title} <span className="mono muted">{done}/{slices.length}</span></h3>
+                  <p className="muted unit-work">{u.work}</p>
+                  <ul className="slice-list">
+                    {slices.map(b => (
+                      <li key={b.id}>
+                        <button type="button" onClick={() => setSelectedId(b.id)}>
+                          <span className="slice-title">{b.title}</span>
+                          <span className="slice-meta mono">{b.niche}{b.debug ? ' / debug' : ''}{b.effect.kind === 'security' ? ' / security' : ''}</span>
+                          <Badge status={mounted[b.id] ? 'mounted' : 'idle'} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
         )}
       </div>
     </aside>
