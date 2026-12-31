@@ -5,7 +5,7 @@ const BASE = {
   lemonade_profit: {
     blanks: ['n * (price - cost)'],
     body: 'const n = Math.max(0, Math.floor(cups));\n  return n * (price - cost);',
-    transferBlanks: ['n * (fare - upkeep)'],
+    transferBlanks: ['n * (bottlePrice - iceCost)'],
   },
   fashion_affixes: {
     blanks: ['4'],

@@ -4,7 +4,7 @@ import {
   ACTIVE_WINDOW_MS, SHIELD_MS, stakeFor,
 } from './raids';
 import {
-  checkSprint, bestSprintValue, SPRINT, checkRelease, RELEASE, checkRoadmap, checkCapital, checkPitch, rankPerk, RANKS,
+  checkSprint, bestSprintValue, CAREER_BRIEFS, CHALLENGES, SPRINT, checkRelease, RELEASE, checkRoadmap, checkCapital, checkPitch, rankPerk, RANKS,
 } from './career';
 import { zoneFor, nextZone, layoutTiles, threatLevel } from './territory';
 import { createGame, step, isFinished, score, PACKET_TOTAL } from './packets';
@@ -192,5 +192,19 @@ describe('territory and packet deflection', () => {
   });
   test('the simulation is deterministic', () => {
     expect(score(play(true))).toBe(score(play(true)));
+  });
+});
+
+describe('career briefings', () => {
+  test('every board has a goal, rule, terms, and a pass and fail example that the real checker agrees with', () => {
+    for (let r = 1; r <= 5; r++) {
+      const b = CAREER_BRIEFS[r];
+      expect(b.goal.length).toBeGreaterThan(10);
+      expect(b.rule.length).toBeGreaterThan(10);
+      expect(b.glossary.length).toBeGreaterThan(2);
+      expect(b.pass.run().pass).toBe(true);
+      expect(b.fail.run().pass).toBe(false);
+      expect(CHALLENGES[r].title).toBeTruthy();
+    }
   });
 });

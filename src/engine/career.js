@@ -123,3 +123,70 @@ export const CHALLENGES = [
   { rank: 4, title: 'Capital allocation', goal: 'Reach the return target under the risk cap.' },
   { rank: 5, title: 'Board pitch', goal: 'Set an ask and equity that match a fair valuation.' },
 ];
+
+const T = (term, meaning) => ({ term, meaning });
+
+// Plain-English briefing for every board. pass/fail run the real checker so the examples can never drift.
+export const CAREER_BRIEFS = [
+  null,
+  {
+    goal: 'Pick which tasks to ship this sprint. You want the most value you can fit.',
+    rule: 'Pass when total effort is at most the capacity and total value is at least 90% of the best possible value (rounded up).',
+    glossary: [
+      T('capacity', 'The most effort points the team can finish in one sprint.'),
+      T('effort', 'How many points of work a task costs.'),
+      T('value', 'How much the task is worth to your empire if it ships.'),
+      T('triage', 'Sorting work by what matters most when you cannot do everything.'),
+    ],
+    pass: { text: 'Login fix + Checkout flow: effort 3 + 5 = 8 (fits), value 5 + 7 = 12.', run: () => checkSprint(['A', 'C']) },
+    fail: { text: 'Login fix + Report export + Checkout flow: effort 12 is over the capacity of 8.', run: () => checkSprint(['A', 'B', 'C']) },
+  },
+  {
+    goal: 'Put the work in shipping order so nothing is built before the things it needs.',
+    rule: 'Pass when every item appears once and each item comes after all of its dependencies.',
+    glossary: [
+      T('dependency', 'Something that must be finished first. Each item lists what it needs.'),
+      T('release train', 'A planned sequence of work that ships together.'),
+      T('sequence', 'The order you click the items in. The number beside each item shows its position.'),
+    ],
+    pass: { text: 'Database schema, Auth service, REST API, Frontend, Regression suite, Release.', run: () => checkRelease(['db', 'auth', 'api', 'ui', 'tests', 'ship']) },
+    fail: { text: 'REST API first: it needs the Database schema and the Auth service.', run: () => checkRelease(['api', 'db', 'auth', 'ui', 'tests', 'ship']) },
+  },
+  {
+    goal: 'Give every project to a team without giving any team more work than it can hold.',
+    rule: 'Pass when every project has a team and each team\'s total effort is at most its capacity.',
+    glossary: [
+      T('roadmap', 'The plan of which team builds which project.'),
+      T('capacity', 'The most effort one team can take on.'),
+      T('effort', 'The cost of a project in effort points.'),
+      T('load', 'The effort already assigned to a team, shown as load/capacity.'),
+    ],
+    pass: { text: 'Billing to Growth (4/4), Onboarding and Search to Platform (5/5), Push alerts and Audit log to Mobile (5/5).', run: () => checkRoadmap({ p1: 'T2', p2: 'T1', p4: 'T1', p3: 'T3', p5: 'T3' }) },
+    fail: { text: 'Every project to Platform: load 14 against a capacity of 5.', run: () => checkRoadmap({ p1: 'T1', p2: 'T1', p3: 'T1', p4: 'T1', p5: 'T1' }) },
+  },
+  {
+    goal: 'Split a budget of 100 across investments to reach the target return without too much risk.',
+    rule: 'Pass when the amounts add up to exactly 100, weighted return = sum(amount x return) / 100 is at least 10%, and weighted risk = sum(amount x risk) / 100 is at most 5.',
+    glossary: [
+      T('return', 'The yearly gain of an investment, as a percent of what you put in.'),
+      T('risk', 'A score from 1 (safe) to 10 (very volatile).'),
+      T('risk cap', 'The highest weighted risk allowed: 5.'),
+      T('weighted', 'Averaged by how much money sits in each investment.'),
+      T('allocation', 'How the budget is divided. Each step moves 10.'),
+    ],
+    pass: { text: 'Index fund 50, Startup stake 30, Bonds 20: return 12.3%, risk 4.1.', run: () => checkCapital({ index: 50, startup: 30, bonds: 20 }) },
+    fail: { text: 'Bonds 100: risk is low but the return is only 4%, below the 10% target.', run: () => checkCapital({ bonds: 100 }) },
+  },
+  {
+    goal: 'Ask the board for money in exchange for a share of the company, at a price investors believe.',
+    rule: 'Pass when equity is at most 30% and implied valuation = ask / (equity / 100) lands within 25% of the fair valuation of $2,000,000.',
+    glossary: [
+      T('ask', 'The amount of money you request.'),
+      T('equity', 'The percent of the company you give up in return.'),
+      T('valuation', 'What the whole company is worth. Here: ask divided by (equity as a fraction).'),
+      T('fair valuation', 'The value the board believes: $2,000,000, with a 25% tolerance either way.'),
+    ],
+    pass: { text: '$400,000 for 20% equity: valuation $2,000,000.', run: () => checkPitch({ ask: 400000, equityPct: 20 }) },
+    fail: { text: '$100,000 for 20% equity: valuation $500,000 undersells the company.', run: () => checkPitch({ ask: 100000, equityPct: 20 }) },
+  },
+];

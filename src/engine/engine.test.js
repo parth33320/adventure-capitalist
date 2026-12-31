@@ -2,6 +2,7 @@ import { checkSource, compile } from './sandbox';
 import { runSuite, fillTemplate } from './tddRunner';
 import { BLUEPRINTS } from './blueprints';
 import { SOLUTIONS } from './blueprintSolutions';
+import { paramsOf, deriveExamples, briefingFor, codeOf } from './briefing';
 import {
   emptyMemory, recordResult, mercyFor, clampEconomy, consumeCrate, learnRule,
   pruneRules, checkpoint, rollback, clampElapsed, nextNudge,
@@ -235,5 +236,194 @@ describe('curriculum coverage and effect bounds', () => {
       if (e.kind === 'passive') expect(e.cost / e.perSec).toBeGreaterThanOrEqual(5);
       if (e.kind === 'security') expect(e.coverage).toBeLessThanOrEqual(0.25);
     });
+  });
+});
+
+describe('question clarity standard', () => {
+  const items = [];
+  BLUEPRINTS.forEach(b => {
+    items.push({ id: b.id, item: b, entry: b.entry, template: b.steps.find(s => /function/.test(s.template)).template, tests: b.tests, solution: SOLUTIONS[b.id] });
+    if (b.transfer) items.push({ id: `${b.id}:transfer`, item: b.transfer, entry: b.transfer.entry, template: b.transfer.template, tests: b.transfer.tests, solution: null });
+  });
+
+  test('transfer checks are covered too', () => {
+    expect(items.some(i => i.id === 'lemonade_profit:transfer')).toBe(true);
+  });
+
+  test.each(items.map(i => [i.id, i]))('%s has prompt, context, glossary and examples', (id, i) => {
+    const it = i.item;
+    expect(typeof it.prompt).toBe('string');
+    expect(it.prompt.length).toBeGreaterThan(20);
+    expect(it.context.length).toBeGreaterThan(10);
+    expect(it.glossary.length).toBeGreaterThan(0);
+    it.glossary.forEach(g => { expect(g.term).toBeTruthy(); expect(g.meaning.length).toBeGreaterThan(4); });
+    expect(it.examples.length).toBeGreaterThan(0);
+    it.examples.forEach(x => {
+      ['label', 'input', 'expected', 'notExpected', 'why'].forEach(k => expect(String(x[k] || '').trim()).not.toBe(''));
+    });
+  });
+
+  test.each(items.map(i => [i.id, i]))('%s glossary explains every parameter', (id, i) => {
+    const terms = i.item.glossary.map(g => g.term);
+    paramsOf(i.template).forEach(p => expect(terms).toContain(p));
+  });
+
+  test.each(items.map(i => [i.id, i]))('%s debug slices explain broken vs target', (id, i) => {
+    if (i.item.debug) {
+      expect(i.item.broken.length).toBeGreaterThan(10);
+      expect(i.item.target.length).toBeGreaterThan(10);
+    }
+  });
+
+  test.each(items.filter(i => i.solution).map(i => [i.id, i]))('%s briefing never leaks the reference code', (id, i) => {
+    const text = JSON.stringify([i.item.prompt, i.item.context, i.item.glossary, i.item.examples]);
+    const code = [...(i.solution.blanks || []), i.solution.body, i.solution.fixed].filter(Boolean);
+    code.forEach(c => { if (c.length >= 12) expect(text.includes(c)).toBe(false); });
+  });
+
+  test('transfer briefing never leaks its reference code', () => {
+    const t = BLUEPRINTS[0].transfer;
+    const text = JSON.stringify([t.prompt, t.context, t.glossary, t.examples]);
+    SOLUTIONS.lemonade_profit.transferBlanks.forEach(c => expect(text.includes(c)).toBe(false));
+  });
+
+  test('transfer check has its own title, summary and niche', () => {
+    const t = BLUEPRINTS[0].transfer;
+    expect(t.title).toBe('Bottled Lemonade Net Profit');
+    expect(t.summary).toBeTruthy();
+    expect(t.niche).toBe('lemonade');
+    expect(JSON.stringify(t)).not.toMatch(/seatsRevenue|seats|fare|upkeep/);
+  });
+
+  // Examples that name a real call with plain values must agree with the reference solution.
+  test('verifiable examples agree with the reference solutions', () => {
+    let checked = 0;
+    items.forEach(i => {
+      const s = i.solution;
+      const bp = BLUEPRINTS.find(b => b.id === i.id.split(':')[0]);
+      let code;
+      if (i.id.endsWith(':transfer')) code = fillTemplate(i.template, SOLUTIONS.lemonade_profit.transferBlanks);
+      else if (s.fixed) code = s.fixed;
+      else code = fillTemplate(bp.steps.find(st => st.kind === 'mc').template, s.blanks);
+      i.item.examples.forEach(x => {
+        const m = x.input.match(new RegExp(`^${i.entry}\\((.*)\\)$`));
+        if (!m) return;
+        let args; let expected;
+        try {
+          // eslint-disable-next-line no-new-func
+          args = new Function(`return [${m[1]}]`)();
+          // eslint-disable-next-line no-new-func
+          expected = new Function(`return (${x.expected})`)();
+        } catch (e) { return; }
+        const r = runSuite(code, i.entry, [{ name: x.label, kind: 'unit', args, expect: expected }]);
+        expect(`${i.id} / ${x.label}: ${r.status}`).toBe(`${i.id} / ${x.label}: green`);
+        checked += 1;
+      });
+    });
+    expect(checked).toBeGreaterThan(40);
+  });
+
+  test('fallback examples are derived from plain tests and skip makeArgs, check and throws', () => {
+    const rows = deriveExamples([
+      { name: 'a', args: [1, 2], expect: 3 },
+      { name: 'b', args: [], makeArgs: () => [], expect: 1 },
+      { name: 'c', args: [1], check: () => true },
+      { name: 'd', args: [], throws: true },
+    ], 'add');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].input).toBe('add(1, 2)');
+    expect(rows[0].expected).toBe('3');
+  });
+
+  test('briefingFor falls back to derived examples and the task text', () => {
+    const b = briefingFor({ task: '// Write f(a).' }, 'f', [{ name: 'x', args: [1], expect: 2 }]);
+    expect(b.examples).toHaveLength(1);
+    expect(b.prompt).toBe('// Write f(a).');
+  });
+});
+
+describe('Level 1 multiple-choice teaching notes', () => {
+  const mcBlueprints = BLUEPRINTS.filter(b => b.steps.some(s => s.kind === 'mc'));
+  const rows = mcBlueprints.map(b => [b.id, b, b.steps.find(s => s.kind === 'mc')]);
+  const FIELDS = ['line', 'concept', 'explanation', 'greenExample', 'redExample'];
+  const commentsOf = template => template.split('\n').map(l => { const i = l.indexOf('//'); return i >= 0 ? l.slice(i) : ''; }).filter(Boolean);
+
+  test('every non-debug slice has an mc step', () => {
+    expect(mcBlueprints.length).toBe(BLUEPRINTS.filter(b => !b.debug).length);
+  });
+
+  test.each(rows)('%s has lineNotes, solutionSteps and an option note for every option', (id, b, step) => {
+    expect(step.lineNotes.length).toBeGreaterThan(0);
+    step.lineNotes.forEach(n => FIELDS.forEach(k => expect(String(n[k] || '').trim()).not.toBe('')));
+    expect(step.solutionSteps.length).toBeGreaterThanOrEqual(2);
+    step.solutionSteps.forEach(s => expect(s.trim()).not.toBe(''));
+    expect(Object.keys(step.optionNotes).sort()).toEqual([...step.options].sort());
+    step.options.forEach(o => expect(step.optionNotes[o].length).toBeGreaterThan(20));
+  });
+
+  test.each(rows)('%s: exactly the passing option is the GREEN note and the others are RED', (id, b, step) => {
+    const sol = SOLUTIONS[id];
+    const greens = step.options.filter(o => /^GREEN/.test(step.optionNotes[o]));
+    expect(greens).toEqual(sol.blanks);
+    step.options.filter(o => !greens.includes(o)).forEach(o => expect(step.optionNotes[o]).toMatch(/^RED/));
+  });
+
+  test.each(rows)('%s: every code line has a note and no comment contains the blank marker', (id, b, step) => {
+    step.template.split('\n').map(codeOf).filter(l => l && l !== '}').forEach(l => {
+      expect(step.lineNotes.map(n => n.line)).toContain(l);
+    });
+    commentsOf(step.template).forEach(c => expect(c).not.toContain('____'));
+    expect((step.template.match(/____/g) || []).length).toBe(1);
+  });
+
+  test.each(rows)('%s: the commented template still compiles and passes with the reference, and fails every wrong option', (id, b, step) => {
+    const sol = SOLUTIONS[id];
+    expect(runSuite(fillTemplate(step.template, sol.blanks), b.entry, b.tests).status).toBe('green');
+    step.options.filter(o => !sol.blanks.includes(o)).forEach(o => {
+      expect(runSuite(fillTemplate(step.template, [o]), b.entry, b.tests).status).toBe('red');
+    });
+  });
+
+  test.each(rows)('%s: comments, line notes and steps do not give the answer away', (id, b, step) => {
+    const answer = SOLUTIONS[id].blanks[0];
+    const teaching = JSON.stringify([step.solutionSteps, step.lineNotes.map(n => [n.concept, n.explanation, n.greenExample, n.redExample])]);
+    if (answer.length >= 12) expect(teaching.includes(answer)).toBe(false);
+    if (answer.length >= 3) commentsOf(step.template).forEach(c => expect(c.includes(answer)).toBe(false));
+  });
+
+  test('wrong-option notes quote real numbers from the tests (lemonade)', () => {
+    const step = BLUEPRINTS.find(b => b.id === 'lemonade_profit').steps[0];
+    expect(step.optionNotes['n * price - cost']).toMatch(/19\.5/);
+    expect(step.optionNotes['n * price - cost']).toMatch(/-0\.5/);
+    expect(step.optionNotes['n * price']).toMatch(/\b20\b/);
+    expect(step.optionNotes['n * (price - cost)']).toMatch(/^GREEN/);
+    expect(step.lineNotes[1].concept).toBe('Rounding down and clamping to zero');
+    expect(step.template).toMatch(/\/\/ n = whole cups sold/);
+  });
+
+  test('the lemonade transfer check is explained too', () => {
+    const t = BLUEPRINTS.find(b => b.id === 'lemonade_profit').transfer;
+    expect(t.lineNotes.length).toBe(3);
+    t.lineNotes.forEach(n => FIELDS.forEach(k => expect(String(n[k] || '').trim()).not.toBe('')));
+    expect(t.solutionSteps.length).toBeGreaterThanOrEqual(2);
+    commentsOf(t.template).forEach(c => expect(c).not.toContain('____'));
+    t.template.split('\n').map(codeOf).filter(l => l && l !== '}').forEach(l => expect(t.lineNotes.map(n => n.line)).toContain(l));
+    const code = fillTemplate(t.template, SOLUTIONS.lemonade_profit.transferBlanks);
+    expect(runSuite(code, t.entry, t.tests).status).toBe('green');
+  });
+
+  test('inline comments are ignored by the sandbox keyword scan', () => {
+    const src = 'function f() {\n  return 1; // window fetch eval\n}';
+    expect(checkSource(src).ok).toBe(true);
+  });
+});
+
+describe('test runner isolation', () => {
+  test('player code that mutates its input cannot corrupt later runs', () => {
+    const bp = BLUEPRINTS.find(b => b.id === 'vote_increment');
+    const mutating = 'function addVote(activities, id) { activities.forEach(a => { if (a.id === id) a.num_votes++; }); return activities; }';
+    runSuite(mutating, bp.entry, bp.tests);
+    const good = fillTemplate(bp.steps.find(s => s.kind === 'mc').template, SOLUTIONS.vote_increment.blanks);
+    expect(runSuite(good, bp.entry, bp.tests).status).toBe('green');
   });
 });

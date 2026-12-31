@@ -78,3 +78,31 @@
 .unit-group { margin-bottom: 18px; }
 .unit-title { font-size: 15px; margin: 0; color: var(--foreground); }
 .unit-work { margin: 2px 0 8px; font-size: 12px; }
+
+/* Level 1 teaching panels */
+.code-block { font-variant-numeric: tabular-nums; }
+.code-line { white-space: pre-wrap; }
+.code-comment { color: var(--muted); font-style: italic; margin-left: 2px; }
+.code-block .blank.solved { color: var(--success); border-bottom-color: var(--success); }
+
+.line-guide { margin: 10px 0; border: 1px solid var(--border); background: var(--background); padding: 6px 12px 10px; }
+.guide-h { margin: 10px 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.solution-steps { margin: 4px 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.line-cards { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.line-card { padding: 8px 10px; border: 1px solid var(--border); background: var(--surface); }
+.line-card p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
+.line-code { display: block; padding: 4px 8px; background: var(--background); border-left: 3px solid var(--accent); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.line-concept { margin-top: 6px; font: 700 12px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: var(--primary); }
+
+.why-failed { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--destructive); border-left-width: 4px; background: var(--surface); }
+.why-failed h5, .walkthrough h4 { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.why-failed h5 { color: var(--destructive); }
+.why-code { display: block; margin: 4px 0; padding: 3px 8px; background: var(--background); font-size: 12px; word-break: break-word; }
+.why-failed p, .walk-note, .other-options p { margin: 4px 0; font-size: 14px; line-height: 1.45; }
+
+.walkthrough { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--success); border-left-width: 4px; background: var(--background); }
+.walkthrough h4 { color: var(--success); }
+.walk-tally { font-size: 13px; color: var(--muted); }
+.other-options { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.other-options li { padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); }
+.other-options code { font-size: 12px; word-break: break-word; }

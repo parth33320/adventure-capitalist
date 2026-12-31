@@ -2,6 +2,9 @@
 // used only by the automated gate (tests and CI), never shown in the UI.
 
 import { EXTRA_BLUEPRINTS } from './curriculum';
+import { BRIEFINGS, TRANSFER_BRIEFINGS } from './briefings';
+import { MC_NOTES } from './mcNotes';
+import { annotateTemplate } from './briefing';
 
 const spy = () => {
   const calls = [];
@@ -52,11 +55,12 @@ const BASE_BLUEPRINTS = [
       { name: 'partial cups are not sold', kind: 'integration', args: [2.7, 2, 0.5], expect: 3 },
     ],
     transfer: {
-      entry: 'seatsRevenue',
-      template: 'function seatsRevenue(seats, fare, upkeep) {\n  const n = Math.max(0, Math.floor(seats));\n  return ____;\n}',
+      ...TRANSFER_BRIEFINGS.lemonade_profit,
+      entry: 'standNetProfit',
+      template: 'function standNetProfit(bottlesSold, bottlePrice, iceCost) {\n  const n = Math.max(0, Math.floor(bottlesSold));\n  return ____;\n}',
       tests: [
-        { name: '4 seats, fare 10, upkeep 3', kind: 'unit', args: [4, 10, 3], expect: 28 },
-        { name: 'negative seats', kind: 'regression', args: [-1, 10, 3], expect: 0 },
+        { name: '4 bottles, price 10, ice 3', kind: 'unit', args: [4, 10, 3], expect: 28 },
+        { name: 'negative bottles', kind: 'regression', args: [-1, 10, 3], expect: 0 },
       ],
     },
   }),
@@ -312,6 +316,36 @@ const BASE_BLUEPRINTS = [
   }),
 ];
 
-export const BLUEPRINTS = [...BASE_BLUEPRINTS, ...EXTRA_BLUEPRINTS];
+// Every slice carries its prompt, context, glossary and examples.
+// Level 1 teaching notes: inline comments on the template, line notes, reasoning steps, and a
+// per-option explanation map keyed by the option text. Option notes are shown only after Run tests.
+const withNotes = b => {
+  const n = MC_NOTES[b.id];
+  const out = { ...b };
+  if (n) {
+    out.steps = b.steps.map(s => (s.kind === 'mc'
+      ? {
+        ...s,
+        template: annotateTemplate(s.template, n.lines),
+        lineNotes: n.lines,
+        solutionSteps: n.solutionSteps,
+        optionNotes: Object.fromEntries(s.options.map((o, i) => [o, n.options[i]])),
+      }
+      : s));
+  }
+  const tn = MC_NOTES[`${b.id}:transfer`];
+  if (b.transfer && tn) {
+    out.transfer = {
+      ...b.transfer,
+      template: annotateTemplate(b.transfer.template, tn.lines),
+      lineNotes: tn.lines,
+      solutionSteps: tn.solutionSteps,
+    };
+  }
+  return out;
+};
+
+export const BLUEPRINTS = [...BASE_BLUEPRINTS, ...EXTRA_BLUEPRINTS]
+  .map(b => withNotes({ ...b, ...BRIEFINGS[b.id] }));
 
 export const getBlueprint = id => BLUEPRINTS.find(b => b.id === id);

@@ -18,6 +18,7 @@ import { sfx } from '../../utils/audio';
 import { Button, Icon, Badge, Stepper } from '../ui/ui';
 import { PacketGame } from './PacketGame';
 import { BOARDS } from './CareerBoards';
+import '../BuildDrawer/Briefing.css';
 import './CommandSheet.css';
 
 const ROLL_COOLDOWN_MS = 30000;

@@ -2,6 +2,17 @@ import { compile } from './sandbox';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// Player code may mutate its inputs, so every run gets fresh copies. Keeps undefined values intact.
+const clone = v => {
+  if (Array.isArray(v)) return v.map(clone);
+  if (v && typeof v === 'object') {
+    const out = {};
+    Object.keys(v).forEach(k => { out[k] = clone(v[k]); });
+    return out;
+  }
+  return v;
+};
+
 // A test is { name, kind, args, expect } or { name, kind, args, check(result) -> true | string }.
 // kind is one of: unit, integration, regression, security.
 export function runSuite(source, entry, tests) {
@@ -16,7 +27,7 @@ export function runSuite(source, entry, tests) {
     };
   }
   const results = tests.map(t => {
-    const args = t.makeArgs ? t.makeArgs() : (t.args || []);
+    const args = t.makeArgs ? t.makeArgs() : clone(t.args || []);
     try {
       if (t.throws) {
         try {

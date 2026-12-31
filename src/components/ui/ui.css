@@ -59,3 +59,10 @@
 .ui-badge-green, .ui-badge-mounted { color: var(--success); }
 .ui-badge-red { color: var(--destructive); }
 .ui-badge-idle { color: var(--muted); }
+
+.ui-disclosure-head {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; background: none; border: 0;
+  color: var(--foreground); font: 700 13px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; cursor: pointer;
+}
+.ui-disclosure-head[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.ui-disclosure-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

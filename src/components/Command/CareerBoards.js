@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import {
-  SPRINT, RELEASE, ROADMAP, CAPITAL, checkSprint, checkRelease, checkRoadmap, checkCapital, checkPitch,
+  SPRINT, RELEASE, ROADMAP, CAPITAL, CAREER_BRIEFS, checkSprint, checkRelease, checkRoadmap, checkCapital, checkPitch,
 } from '../../engine/career';
-import { Button, ChoiceGroup, Stepper, Icon } from '../ui/ui';
+import { Button, ChoiceGroup, Stepper, Icon, Disclosure } from '../ui/ui';
 
 function Result({ r }) {
   if (!r) return <div className="notice" role="status" />;
@@ -10,6 +10,25 @@ function Result({ r }) {
     <div className={'notice ' + (r.pass ? 'ok' : 'bad')} role="status">
       <Icon name={r.pass ? 'check' : 'cross'} size={14} /> {r.message}
     </div>
+  );
+}
+
+// Goal, how it is checked, terms, and one passing and one failing example.
+export function BoardBrief({ rank }) {
+  const b = CAREER_BRIEFS[rank];
+  if (!b) return null;
+  return (
+    <section className="briefing" aria-label="Board briefing">
+      <div className="b-block"><h4>Goal</h4><p>{b.goal}</p>
+        <h4>How it is checked</h4><p>{b.rule}</p></div>
+      <div className="b-block"><Disclosure title={`Terms (${b.glossary.length})`}>
+        <dl className="b-terms">{b.glossary.map(g => (<React.Fragment key={g.term}><dt className="mono">{g.term}</dt><dd>{g.meaning}</dd></React.Fragment>))}</dl>
+      </Disclosure></div>
+      <div className="b-block"><ul className="b-examples">
+        <li><div className="b-row b-green"><span className="b-tag"><Icon name="check" size={12} /> PASS EXAMPLE</span><span className="b-val">{b.pass.text}</span></div>
+          <div className="b-row b-red"><span className="b-tag"><Icon name="cross" size={12} /> FAIL EXAMPLE</span><span className="b-val">{b.fail.text}</span></div></li>
+      </ul></div>
+    </section>
   );
 }
 
@@ -45,7 +64,7 @@ function Release({ onCheck, result }) {
           <button key={i.id} type="button" disabled={order.includes(i.id)} className="ui-choice"
             onClick={() => setOrder([...order, i.id])}>
             <span className="mono">{order.includes(i.id) ? order.indexOf(i.id) + 1 : '-'}</span>
-            <span>{i.name}</span>
+            <span>{i.name} <span className="mono muted">needs: {i.deps.length ? i.deps.map(d => RELEASE.items.find(x => x.id === d).name).join(', ') : 'nothing'}</span></span>
           </button>
         ))}
       </div>
@@ -66,7 +85,7 @@ function Roadmap({ onCheck, result }) {
       {ROADMAP.projects.map(p => (
         <div key={p.id} className="board-row">
           <span>{p.name} <span className="mono muted">effort {p.effort}</span></span>
-          <ChoiceGroup label={`Team for ${p.name}`} options={ROADMAP.teams.map(t => t.id)}
+          <ChoiceGroup label={`Team for ${p.name}`} options={ROADMAP.teams.map(t => ({ value: t.id, label: `${t.name} (capacity ${t.capacity})` }))}
             value={assign[p.id]} onChange={v => setAssign({ ...assign, [p.id]: v })} />
         </div>
       ))}
@@ -113,4 +132,8 @@ function Pitch({ onCheck, result }) {
   );
 }
 
-export const BOARDS = [null, Sprint, Release, Roadmap, Capital, Pitch];
+const WITH_BRIEF = [null, Sprint, Release, Roadmap, Capital, Pitch].map((Board, rank) => (Board ? function Briefed(props) {
+  return (<><BoardBrief rank={rank} /><Board {...props} /></>);
+} : null));
+
+export const BOARDS = WITH_BRIEF;

@@ -75,17 +75,33 @@ export function Stepper({ value, min = 0, max = 10, onChange, label }) {
 export function ChoiceGroup({ options, value, onChange, label }) {
   return (
     <div className="ui-choices" role="radiogroup" aria-label={label}>
-      {options.map(o => (
-        <button type="button" key={o} role="radio" aria-checked={value === o}
-          className={'ui-choice' + (value === o ? ' selected' : '')} onClick={() => onChange(o)}>
-          <span className="ui-choice-mark">{value === o ? <Icon name="check" size={12} /> : null}</span>
-          <code>{o}</code>
-        </button>
-      ))}
+      {options.map(o => {
+        const opt = typeof o === 'string' ? { value: o, label: o } : o;
+        return (
+          <button type="button" key={opt.value} role="radio" aria-checked={value === opt.value}
+            className={'ui-choice' + (value === opt.value ? ' selected' : '')} onClick={() => onChange(opt.value)}>
+            <span className="ui-choice-mark">{value === opt.value ? <Icon name="check" size={12} /> : null}</span>
+            <code>{opt.label}</code>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
+// Collapsible section built from a plain button (no browser details element).
+export function Disclosure({ title, defaultOpen = true, children }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <div className="ui-disclosure">
+      <button type="button" className="ui-disclosure-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="arrow" size={12} />
+        <span>{title}</span>
+      </button>
+      {open && <div className="ui-disclosure-body">{children}</div>}
+    </div>
+  );
+}
 export function Badge({ status }) {
   const map = {
     green: { icon: 'check', text: 'GREEN' },

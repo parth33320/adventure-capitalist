@@ -6,8 +6,10 @@ import { runSuite, fillTemplate } from '../../engine/tddRunner';
 import { mercyFor, clampEconomy } from '../../engine/director';
 import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction } from '../../redux/actions';
 import { sfx } from '../../utils/audio';
-import { Button, Icon, Badge, ChoiceGroup } from '../ui/ui';
+import { Button, Icon, Badge, ChoiceGroup, Disclosure } from '../ui/ui';
 import { PitchSheet } from './PitchSheet';
+import { Briefing } from './Briefing';
+import { briefingFor, signatureOf } from '../../engine/briefing';
 import './BuildDrawer.css';
 
 const LEVEL_NAMES = { 1: 'Multiple choice', 2: 'Free text', 3: 'Expanded', 4: 'Full code' };
@@ -25,37 +27,90 @@ function initialInput(step) {
   return { answers: [], text: '' };
 }
 
+// Renders a template line by line. Anything after // is a muted comment. The blank marker is only
+// ever replaced in the code part, never inside a comment.
+function CodeView({ template, blank }) {
+  let blankIndex = 0;
+  return (
+    <pre className="code-block">
+      {template.split('\n').map((line, i) => {
+        const at = line.indexOf('//');
+        const code = at >= 0 ? line.slice(0, at) : line;
+        const comment = at >= 0 ? line.slice(at) : '';
+        const parts = code.split('____');
+        return (
+          <div className="code-line" key={i}>
+            {parts.map((p, j) => (
+              <React.Fragment key={j}>
+                {p}
+                {j < parts.length - 1 && blank(blankIndex++)}
+              </React.Fragment>
+            ))}
+            {comment && <span className="code-comment">{comment}</span>}
+            {!code && !comment && ' '}
+          </div>
+        );
+      })}
+    </pre>
+  );
+}
+
+// Step-by-step reasoning and one card per code line. Open by default.
+function LineGuide({ solutionSteps, lineNotes }) {
+  return (
+    <section className="line-guide" aria-label="Step-by-step and line guide">
+      <Disclosure title="Step-by-step & Line Guide" defaultOpen>
+        <h5 className="guide-h">How to reason toward the answer</h5>
+        <ol className="solution-steps">
+          {solutionSteps.map(s => <li key={s}>{s}</li>)}
+        </ol>
+        <h5 className="guide-h">Every line, explained</h5>
+        <ul className="line-cards">
+          {lineNotes.map(n => (
+            <li key={n.line} className="line-card">
+              <code className="line-code mono">{n.line}</code>
+              <div className="line-concept">{n.concept}</div>
+              <p>{n.explanation}</p>
+              <div className="b-row b-green">
+                <span className="b-tag"><Icon name="check" size={12} /> GREEN EXAMPLE</span>
+                <span className="b-val mono">{n.greenExample}</span>
+              </div>
+              <div className="b-row b-red">
+                <span className="b-tag"><Icon name="cross" size={12} /> RED EXAMPLE</span>
+                <span className="b-val mono">{n.redExample}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
+    </section>
+  );
+}
+
 function Editor({ step, input, setInput, onEdit }) {
   if (step.kind === 'mc') {
-    const parts = step.template.split('____');
     return (
       <>
-        <pre className="code-block">{parts[0]}<span className="blank">{input.answers[0] || '____'}</span>{parts[1]}</pre>
+        <CodeView template={step.template}
+          blank={() => <span className="blank">{input.answers[0] || '____'}</span>} />
         <ChoiceGroup label="Choose the missing expression" options={step.options}
           value={input.answers[0]} onChange={v => setInput({ ...input, answers: [v] })} />
       </>
     );
   }
   if (step.kind === 'free') {
-    const parts = step.template.split('____');
     return (
-      <pre className="code-block">
-        {parts.map((p, i) => (
-          <React.Fragment key={i}>
-            {p}
-            {i < parts.length - 1 && (
-              <input className="blank-input mono" aria-label={`Blank ${i + 1}`} spellCheck="false"
-                value={input.answers[i] || ''} size={Math.max(8, (input.answers[i] || '').length + 2)}
-                onChange={e => {
-                  const answers = [...input.answers];
-                  onEdit(e.target.value.length - (answers[i] || '').length);
-                  answers[i] = e.target.value;
-                  setInput({ ...input, answers });
-                }} />
-            )}
-          </React.Fragment>
-        ))}
-      </pre>
+      <CodeView template={step.template}
+        blank={i => (
+          <input className="blank-input mono" aria-label={`Blank ${i + 1}`} spellCheck="false"
+            value={input.answers[i] || ''} size={Math.max(8, (input.answers[i] || '').length + 2)}
+            onChange={e => {
+              const answers = [...input.answers];
+              onEdit(e.target.value.length - (answers[i] || '').length);
+              answers[i] = e.target.value;
+              setInput({ ...input, answers });
+            }} />
+        )} />
     );
   }
   const parts = step.kind === 'body' ? step.template.split('____') : null;
@@ -82,22 +137,30 @@ function Slice({ blueprint, onBack }) {
   const [result, setResult] = useState(null);
   const [notice, setNotice] = useState('');
   const [usedStepDown, setUsedStepDown] = useState(false);
+  // What was actually run, so explanations match the attempt even if the choice changes afterward.
+  const [ran, setRan] = useState({ answers: [] });
 
   const isTransfer = mode === 'transfer';
   const step = isTransfer
-    ? { level: 2, kind: 'free', template: blueprint.transfer.template }
+    ? {
+      level: 2, kind: 'free', template: blueprint.transfer.template,
+      lineNotes: blueprint.transfer.lineNotes, solutionSteps: blueprint.transfer.solutionSteps,
+    }
     : blueprint.steps[stepIdx];
   const entry = isTransfer ? blueprint.transfer.entry : blueprint.entry;
   const tests = isTransfer ? blueprint.transfer.tests : blueprint.tests;
   const key = `${mode}:${stepIdx}`;
   const input = inputs[key] || initialInput(step);
   const setInput = v => setInputs({ ...inputs, [key]: v });
+  const head = isTransfer ? blueprint.transfer : blueprint;
+  const brief = briefingFor(head, entry, tests);
   const concept = isTransfer ? `${blueprint.concept}:transfer` : blueprint.concept;
   const mercy = mercyFor(memory, concept, blueprint.hints);
 
   const run = () => {
     const code = composeCode(step, input);
     const r = runSuite(code, entry, tests);
+    setRan({ answers: [...input.answers] });
     setResult(r);
     setNotice('');
     const pass = r.status === 'green';
@@ -121,6 +184,10 @@ function Slice({ blueprint, onBack }) {
   };
 
   const green = result && result.status === 'green';
+  const ranOption = step.kind === 'mc' ? ran.answers[0] : null;
+  const kindCounts = result
+    ? result.results.reduce((acc, t) => ({ ...acc, [t.kind]: (acc[t.kind] || 0) + 1 }), {})
+    : {};
   let mountLock = '';
   if (mounted) mountLock = 'Already mounted on your map.';
   else if (!green) mountLock = 'Turn every test green to unlock mounting.';
@@ -129,8 +196,8 @@ function Slice({ blueprint, onBack }) {
   return (
     <div className="slice">
       <button type="button" className="link-back" onClick={onBack}><Icon name="arrow" size={12} /> All slices</button>
-      <h3>{blueprint.title}</h3>
-      <p className="muted">{blueprint.summary}</p>
+      <h3>{head.title}</h3>
+      <p className="muted">{head.summary}</p>
 
       {!blueprint.debug && !isTransfer && (
         <div className="ladder" role="tablist" aria-label="Faded repetition ladder">
@@ -146,8 +213,14 @@ function Slice({ blueprint, onBack }) {
       {blueprint.debug && <p className="debug-tag"><Icon name="wrench" size={14} /> Debug slice: the code below is Red. Fix it.</p>}
       {isTransfer && <p className="debug-tag"><Icon name="flask" size={14} /> Transfer check: same idea, new names.</p>}
 
+      <Briefing brief={brief} signature={signatureOf(isTransfer ? head.template : (blueprint.steps.find(s => /function/.test(s.template)) || step).template)} debug={!!blueprint.debug && !isTransfer} />
+
       <Editor step={step} input={input} setInput={setInput}
         onEdit={d => dispatch(recordEdit(Math.abs(d)))} />
+
+      {step.lineNotes && step.solutionSteps && (
+        <LineGuide solutionSteps={step.solutionSteps} lineNotes={step.lineNotes} />
+      )}
 
       <div className="actions">
         <Button variant="accent" onClick={run}>Run tests</Button>
@@ -167,6 +240,13 @@ function Slice({ blueprint, onBack }) {
             <span className="mono">{result.passed}/{result.total} passing</span>
           </div>
           {result.compileError && <p className="err">{result.compileError}</p>}
+          {result.status === 'red' && step.optionNotes && ranOption && step.optionNotes[ranOption] && (
+            <div className="why-failed" role="note">
+              <h5><Icon name="cross" size={12} /> Why your choice failed</h5>
+              <code className="mono why-code">{ranOption}</code>
+              <p>{step.optionNotes[ranOption]}</p>
+            </div>
+          )}
           <ul>
             {result.results.map(t => (
               <li key={t.name} className={t.pass ? 'pass' : 'fail'}>
@@ -177,6 +257,33 @@ function Slice({ blueprint, onBack }) {
             ))}
           </ul>
         </div>
+      )}
+
+      {green && step.lineNotes && (
+        <section className="walkthrough" aria-label="Annotated solution walkthrough">
+          <h4><Icon name="check" size={14} /> Annotated Solution Walkthrough</h4>
+          <CodeView template={step.template}
+            blank={i => <span className="blank solved">{ran.answers[i]}</span>} />
+          {step.optionNotes && ranOption && (
+            <p className="walk-note">{step.optionNotes[ranOption]}</p>
+          )}
+          <p className="mono walk-tally">
+            Passed {result.passed} of {result.total} tests: {Object.entries(kindCounts).map(([k, n]) => `${n} ${k}`).join(', ')}.
+          </p>
+          {step.optionNotes && (
+            <>
+              <h5 className="guide-h">Why the other options fail</h5>
+              <ul className="other-options">
+                {step.options.filter(o => o !== ranOption).map(o => (
+                  <li key={o}>
+                    <code className="mono">{o}</code>
+                    <p>{step.optionNotes[o]}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       )}
 
       {mercy.hint && result && result.status === 'red' && (
