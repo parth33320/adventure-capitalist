@@ -13,9 +13,15 @@ export function selectLayout(state) {
     .sort((a, b) => a.order - b.order)
     .map(b => b.id);
   const bands = openBands(mountedIds.length);
-  const storePlots = assignStorePlots(town, owned, bands);
-  const annexPlots = assignAnnexPlots(town, mountedIds, bands, storePlots);
-  return { town, bands, storePlots, annexPlots, owned, mountedIds };
+  // Every business has one fixed plot by order, so a store never moves when you buy another.
+  // Owned stores are mounted. The rest stay fogged until bought.
+  const allIds = Object.values(state.businesses).sort((a, b) => a.order - b.order).map(b => b.id);
+  const allPlots = assignStorePlots(town, allIds, bands);
+  const storePlots = {};
+  const fogPlots = {};
+  Object.keys(allPlots).forEach(id => { (owned.includes(id) ? storePlots : fogPlots)[id] = allPlots[id]; });
+  const annexPlots = assignAnnexPlots(town, mountedIds, bands, allPlots);
+  return { town, bands, storePlots, fogPlots, annexPlots, owned, mountedIds };
 }
 
 export const selectSlotsFree = state =>

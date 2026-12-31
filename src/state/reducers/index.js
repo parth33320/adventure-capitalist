@@ -7,10 +7,12 @@ import features from "./features";
 import learning from "./learning";
 import empire from "./empire";
 import town from "./town";
-import { HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED } from "../actionTypes";
+import { HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED, EQUIP_GEAR } from "../actionTypes";
 import { canHireManager } from "../../engine/automation";
 import { validatePlacement, DEFENSE_KINDS } from "../../engine/territory";
-import { reclaimCost } from "../../engine/waves";
+import { reclaimCost, countCyberSlices } from "../../engine/waves";
+import { validateEquip, GEAR } from "../../engine/gear";
+import { hardenedCount } from "../../engine/mastery";
 import { estimateIncomePerSec } from "../../utils/game";
 import { selectLayout, selectSlotsFree } from "../selectors";
 
@@ -32,14 +34,25 @@ export default function rootReducer(state, action) {
     }
     if (action.type === TOWN_PLACE_DEFENSE) {
       const d = action.payload.defense;
-      const { town, bands, storePlots, annexPlots } = selectLayout(state);
+      const { town, bands, storePlots, fogPlots, annexPlots } = selectLayout(state);
       const v = validatePlacement({
-        town, kind: d.kind, col: d.col, row: d.row, bands, storePlots, annexPlots,
+        town, kind: d.kind, col: d.col, row: d.row, bands, storePlots: { ...fogPlots, ...storePlots }, annexPlots,
         defenses: state.town.defenses, cash: state.balance.amount,
         slotsFree: selectSlotsFree(state), useSlot: d.viaSlot,
       });
       if (!v.ok || !DEFENSE_KINDS[d.kind]) return state;
       return combined(state, { ...action, payload: { defense: { ...d, viaSlot: v.viaSlot }, cost: v.cost } });
+    }
+    if (action.type === EQUIP_GEAR) {
+      const { businessId, index, itemId } = action.payload;
+      const biz = state.businesses[businessId];
+      const v = validateEquip({
+        itemId, index, ownsStore: !!biz && biz.quantityPurchased > 0, row: (state.town.gear || {})[businessId],
+        cash: state.balance.amount, mounted: state.features.mounted, hardened: hardenedCount(state.features.mounted),
+        cyberCount: countCyberSlices(state.features.mounted),
+      });
+      if (!v.ok || !GEAR[itemId]) return state;
+      return combined(state, { ...action, payload: { ...action.payload, cost: v.cost } });
     }
     if (action.type === STORE_RECLAIMED) {
       const store = state.town.stores[action.payload.businessId];

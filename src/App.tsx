@@ -8,14 +8,13 @@ import { BuildDrawer } from './ui/BuildDrawer/BuildDrawer';
 import { Button, Icon } from './ui/kit/ui';
 import { SettingsPanel } from './ui/Settings/SettingsPanel';
 import { CommandSheet } from './ui/Command/CommandSheet';
-import { TerritoryMap } from './ui/Command/TerritoryMap';
+import { TownPanel } from './ui/Town/TownPanel';
 import { ThreatBanner } from './ui/Command/ThreatBanner';
 import { useWaveLoop } from './ui/Command/useWaveLoop';
 import { objectToList } from './utils/game';
-import { getMultiplier, getPassivePerSec } from './state/reducers/features';
+import { getPassivePerSec } from './state/reducers/features';
 import { increaseBalance, accrueAction } from './state/actions';
-import { storeFactor } from './engine/waves';
-import { rankPerk } from './engine/career';
+import { storeIncome } from './state/income';
 import { BLUEPRINTS } from './engine/blueprints';
 import { nextNudge } from './engine/director';
 import { getAudioSettings, setAudioSettings } from './utils/audio';
@@ -27,6 +26,12 @@ import './ui/shell.css';
 
 // Side-by-side overlays only fit on wide desktops. Below this, only the newest overlay is shown.
 export const SIDE_BY_SIDE_QUERY = '(min-width: 1140px)';
+
+// A fogged store opens the coded slice that powers it, or the slice list when it has none.
+const sliceForStore = (businessId: string): string | null => {
+  const b = BLUEPRINTS.find((x: { effect?: { business?: string } }) => x.effect && x.effect.business === businessId);
+  return b ? b.id : null;
+};
 
 // Short text for the header threat badge. Text and icon carry the meaning, not color alone.
 function ThreatBadge({ onClick }: { onClick: () => void }) {
@@ -51,7 +56,7 @@ function App() {
   const awayEarning = useSelector(s => s.awayEarning);
   const features = useSelector(s => s.features);
   const empire = useSelector(s => s.empire);
-  const town = useSelector(s => s.town);
+  const state = useSelector(s => s);
   const [awayEarningShow, setAwayEarningShow] = useState(false);
   const [guideModalShow, setGuideModalShow] = useState(false);
   const [drawer, setDrawer] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
@@ -108,7 +113,6 @@ function App() {
   // Pending raids open the command sheet so the player can defend.
   useEffect(() => { if (empire.pendingRaid) openCommand(); }, [empire.pendingRaid]); // eslint-disable-line
 
-  const incomeShare = (empire.equityOwned / 100) * rankPerk(empire.rank) * (empire.burstUntil > Date.now() ? 1.5 : 1);
   const updateAudio = (patch: object) => { setAudioSettings(patch); setAudio(getAudioSettings()); };
   const updateGraphics = (value: string) => { setGraphics(value); saveGraphics(value); };
   const settingsProps = { audio, onAudio: updateAudio, graphics, onGraphics: updateGraphics };
@@ -144,7 +148,7 @@ function App() {
         </nav>
         <div className="main">
           <ThreatBanner onViewMap={goTown} onDefend={() => openCommand('raids')} />
-          <TerritoryMap graphics={graphics} onOpenBuild={() => openBuild(null)} />
+          <TownPanel graphics={graphics} onOpenBuild={info => openBuild(info && info.businessId ? sliceForStore(info.businessId) : null)} />
           <div className="main-tools">
             <Managers onOpenBuild={(id: string) => openBuild(id)} />
           </div>
@@ -157,10 +161,10 @@ function App() {
           )}
           <div className="businesses">
             {objectToList(businesses).map((item: any) => {
-              const factor = storeFactor(town.stores[item.id], Date.now());
+              const inc = storeIncome(state, item.id, Date.now());
               return (
-                <Business {...item} profit={item.profit * getMultiplier(features, item.id) * incomeShare * factor}
-                  contested={factor < 1} timeTaken={item.timeTaken * 1000} key={item.id} />
+                <Business {...item} profit={inc.perCycle}
+                  contested={inc.factor < 1} timeTaken={item.timeTaken * 1000} key={item.id} />
               );
             })}
           </div>

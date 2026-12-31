@@ -1,5 +1,5 @@
 import { round } from '../../utils/number';
-import { INCREASE_BALANCE, DECREASSE_BALANCE, BORROW, REPAY, SHARK_DEAL, QUARTER_ROLLED, RAID_SETTLED, HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED, WAVE_RESOLVED } from "../actionTypes";
+import { INCREASE_BALANCE, DECREASSE_BALANCE, BORROW, REPAY, SHARK_DEAL, QUARTER_ROLLED, RAID_SETTLED, HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED, WAVE_RESOLVED, EQUIP_GEAR } from "../actionTypes";
 
 
 const initialState = {
@@ -31,6 +31,7 @@ export default function(state = initialState, action) {
     case HIRE_MANAGER:
       return { amount: round(Math.max(0, state.amount - action.payload.manager.price)) };
     case TOWN_PLACE_DEFENSE:
+    case EQUIP_GEAR:
     case STORE_RECLAIMED:
       return { amount: round(Math.max(0, state.amount - (action.payload.cost || 0))) };
     case WAVE_RESOLVED:

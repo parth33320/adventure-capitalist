@@ -1,0 +1,71 @@
+/* The Phaser canvas lives in a fixed-height box, so panels opening never move it. */
+.town-stage { display: block; min-width: 0; max-width: 100%; outline-offset: 2px; }
+.town-stage:focus-visible { outline: 2px solid var(--accent); }
+.town-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--background);
+  border: 1px solid var(--border);
+  /* Vertical page scroll still works over the map until it is zoomed in. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.town-stage.zoomed .town-wrap { touch-action: none; }
+.town-wrap canvas { display: block; max-width: none; margin: 0 auto; }
+.town-fallback { margin: 0; padding: 12px; }
+.town-zoom { display: inline-flex; gap: 6px; }
+.town-zoom .ui-btn { min-width: 44px; }
+/* Store roster: text and icon beside the picture, so color is never the only signal. */
+.store-roster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border-top: 1px solid var(--border); }
+.roster-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+}
+.roster-item.contested { border-left-color: var(--destructive); }
+.roster-item.shielded { border-left-color: var(--accent); }
+.roster-item.fogged { border-left-color: var(--muted); color: var(--muted); border-style: dashed; }
+.roster-item.selected { background: var(--surface-raised); outline: 1px solid var(--accent); }
+.roster-name { min-width: 0; overflow-wrap: anywhere; }
+.roster-income, .roster-status { font-size: 12px; font-variant-numeric: tabular-nums; }
+.roster-status { letter-spacing: .04em; }
+@media (max-width: 359px) {
+  .roster-item { grid-template-columns: auto minmax(0, 1fr); }
+  .roster-income, .roster-status { grid-column: 2; }
+}
+@media (min-width: 768px) {
+  .store-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Gear sockets */
+.gear-title { margin: 12px 0 6px; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.gear-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gear-slot { padding: 8px; border: 1px solid var(--border); background: var(--surface); min-width: 0; }
+.gear-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; font-size: 14px; }
+.gear-pip { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--primary); }
+.gear-pip.rig { border-color: var(--accent); }
+.gear-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.gear-options .ui-btn { text-align: left; justify-content: flex-start; }
+@media (min-width: 768px) {
+  .gear-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Phaser marks scaled canvases pixelated. The game already renders at device resolution, so smooth is right. */
+.town-wrap canvas { image-rendering: auto !important; }
+/* Hide the canvas until the first full paint, so a half-sized first frame never flashes. */
+.town-wrap[data-painted="no"] canvas { visibility: hidden; }

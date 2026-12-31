@@ -1,4 +1,4 @@
-import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE, BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, UPGRADE_MASTERY, TUNE_FEATURE, TOWN_MOVE, TOWN_PLACE_DEFENSE, TOWN_SET_PAUSED, WAVE_SCHEDULED, WAVE_SPAWNED, WAVE_DEFENDED, WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED } from './actionTypes';
+import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE, BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, UPGRADE_MASTERY, TUNE_FEATURE, TOWN_MOVE, TOWN_PLACE_DEFENSE, TOWN_SET_PAUSED, WAVE_SCHEDULED, WAVE_SPAWNED, WAVE_DEFENDED, WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED, EQUIP_GEAR } from './actionTypes';
 
 export const increaseBalance = amount => ({
   type: INCREASE_BALANCE,
@@ -89,3 +89,4 @@ export const waveDefendedAction = amount => ({ type: WAVE_DEFENDED, payload: { a
 export const waveResolvedAction = (outcome, nextWaveAt, now) => ({ type: WAVE_RESOLVED, payload: { outcome, nextWaveAt, now } });
 export const reclaimStoreAction = businessId => ({ type: STORE_RECLAIMED, payload: { businessId, cost: 0 } });
 export const storesExpiredAction = now => ({ type: STORES_EXPIRED, payload: { now } });
+export const equipGearAction = ({ businessId, index, itemId }) => ({ type: EQUIP_GEAR, payload: { businessId, index, itemId, cost: 0 } });

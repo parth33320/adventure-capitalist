@@ -1,6 +1,7 @@
 import { mulberry32, clamp } from './rng';
 import { pickIncomingRaider, resolveRaid, settleRaid, bountyFor, stakeFor, SHIELD_MS } from './raids';
 import { raidAppetite } from './bots';
+import { rigBonus } from './gear';
 
 // Real-time enemy waves. Pure and deterministic: no DOM, no clock reads. Callers pass `now`,
 // `hidden` (document.hidden) and everything else in. Fairness rules:
@@ -90,8 +91,9 @@ export const countCyberSlices = mounted =>
 // cyber waves face firewalls and security slices, rival raids face a blend of both.
 export function ratingFor(wave, ctx) {
   const { defenses, kinds, hardened, cyberCount, coverage } = ctx;
-  const phys = physicalRating({ defenses, target: wave.target, hardened, activeDefense: wave.kind === 'cyber' ? 0 : wave.activeDefense, kinds });
-  const cyber = cyberRating({ defenses, cyberCount, coverage, hardened, activeDefense: wave.kind === 'physical' ? 0 : wave.activeDefense, kinds });
+  const rig = rigBonus(ctx.gear && ctx.gear[wave.target.id]);
+  const phys = rig.physical + physicalRating({ defenses, target: wave.target, hardened, activeDefense: wave.kind === 'cyber' ? 0 : wave.activeDefense, kinds });
+  const cyber = rig.cyber + cyberRating({ defenses, cyberCount, coverage, hardened, activeDefense: wave.kind === 'physical' ? 0 : wave.activeDefense, kinds });
   const rating = wave.kind === 'physical' ? phys : wave.kind === 'cyber' ? cyber : (phys + cyber) / 2;
   return { phys, cyber, rating };
 }

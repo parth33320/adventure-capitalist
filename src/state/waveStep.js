@@ -15,7 +15,7 @@ export function buildCtx(state, now) {
   return {
     now, defenses: town.defenses, kinds: DEFENSE_KINDS, cash: balance.amount, incomePerSec: income,
     power: Math.max(1, income), hardened: hardenedCount(features.mounted),
-    cyberCount: countCyberSlices(features.mounted), coverage: getSecurityCoverage(features), botRaids: town.botRaids,
+    cyberCount: countCyberSlices(features.mounted), coverage: getSecurityCoverage(features), botRaids: town.botRaids, gear: town.gear || {},
   };
 }
 

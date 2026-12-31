@@ -431,3 +431,46 @@ describe('Territory map', () => {
     expect(screen.getAllByText(/costs \$200|beside the road|already built/).length).toBeGreaterThan(0);
   });
 });
+
+describe('Town panel', () => {
+  test('mounted stores show live income and a text status, fogged ones say LOCKED', () => {
+    setup();
+    const roster = screen.getByRole('list', { name: 'Stores' });
+    expect(within(roster).getByText('Lemonade stand')).toBeInTheDocument();
+    expect(within(roster).getAllByText('SECURE').length).toBe(1);
+    expect(within(roster).getAllByText('LOCKED').length).toBeGreaterThan(5);
+    expect(within(roster).getByText(/\$[\d.]+\/s manual/)).toBeInTheDocument();
+  });
+
+  test('tapping a fogged store opens its slice in the build drawer', () => {
+    setup();
+    const roster = screen.getByRole('list', { name: 'Stores' });
+    fireEvent.click(within(roster).getByText('Newspaper Deliver'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    expect(screen.getAllByText(/is fogged/).length).toBeGreaterThan(0);
+  });
+
+  test('a store panel shows gear sockets and explains locked gear', () => {
+    const store = setup();
+    act(() => { store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 500 } }); });
+    const roster = screen.getByRole('list', { name: 'Stores' });
+    fireEvent.click(within(roster).getByText('Lemonade stand'));
+    const panel = screen.getByRole('region', { name: 'Store panel' });
+    expect(within(panel).getByText('Atelier garment')).toBeInTheDocument();
+    expect(within(panel).getByText('Security rig')).toBeInTheDocument();
+    fireEvent.click(within(panel).getByText(/Tailored coat/));
+    expect(within(panel).getByText(/Mount the Atelier Affix Table slice/)).toBeInTheDocument();
+    fireEvent.click(within(panel).getByText(/Tripwire rig/));
+    expect(store.getState().town.gear.lemonade_stand[1]).toBe('tripwire_rig');
+    expect(store.getState().balance.amount).toBe(400);
+  });
+
+  test('zoom buttons are real buttons with labels and keyboard zoom keys do not throw', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
+    const map = screen.getByRole('application');
+    fireEvent.keyDown(map, { key: '+' });
+    fireEvent.keyDown(map, { key: '-' });
+  });
+});

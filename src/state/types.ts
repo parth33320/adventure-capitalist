@@ -85,6 +85,7 @@ export interface TownState {
   avatar: { col: number; row: number };
   defenses: DefensePiece[];
   stores: Record<string, StoreStatus>;
+  gear: Record<string, (string | null)[]>;
   paused: boolean;
   nextWaveAt: number;
   activeWave: Wave | null;

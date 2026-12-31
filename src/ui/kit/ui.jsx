@@ -17,6 +17,9 @@ const PATHS = {
   person: 'M8 7.5a2.7 2.7 0 100-5.4 2.7 2.7 0 000 5.4zM2.5 14c0-3 2.4-5 5.5-5s5.5 2 5.5 5',
   alert: 'M8 2l6.5 11.5h-13zM8 6.5v3.5M8 12v.5',
   shield: 'M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z',
+  minus: 'M3 8h10',
+  plus: 'M3 8h10M8 3v10',
+  target: 'M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M8 6.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z',
 };
 
 export function Icon({ name, size = 16 }) {
@@ -30,7 +33,7 @@ export function Icon({ name, size = 16 }) {
 }
 
 // Button with explainable locked state: tapping while locked reports why.
-export function Button({ children, onClick, locked = false, reason = '', onBlocked = () => {}, variant = 'default', waiting = false, className = '', ...rest }) {
+export function Button({ children, onClick, locked = false, reason = '', onBlocked = (_reason) => {}, variant = 'default', waiting = false, className = '', ...rest }) {
   const handle = e => {
     if (waiting) return;
     if (locked) {

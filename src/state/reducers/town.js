@@ -1,6 +1,6 @@
 import {
   TOWN_MOVE, TOWN_PLACE_DEFENSE, TOWN_SET_PAUSED, WAVE_SCHEDULED, WAVE_SPAWNED, WAVE_DEFENDED,
-  WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED,
+  WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED, EQUIP_GEAR,
 } from '../actionTypes';
 import { moveAvatar } from '../../engine/territory';
 import { applyContest, newStore, expireContested } from '../../engine/waves';
@@ -10,6 +10,7 @@ const initialState = {
   avatar: { col: 1, row: 1 },
   defenses: [],
   stores: {},
+  gear: {},
   paused: false,
   nextWaveAt: 0,
   activeWave: null,
@@ -24,6 +25,12 @@ export default function(state = initialState, action) {
       return { ...state, avatar: moveAvatar(state.avatar, action.payload.dc, action.payload.dr, action.payload.bands) };
     case TOWN_PLACE_DEFENSE:
       return { ...state, defenses: [...state.defenses, action.payload.defense] };
+    case EQUIP_GEAR: {
+      const { businessId, index, itemId } = action.payload;
+      const row = [...((state.gear || {})[businessId] || [])];
+      row[index] = itemId;
+      return { ...state, gear: { ...(state.gear || {}), [businessId]: Array.from(row, v => v || null) } };
+    }
     case TOWN_SET_PAUSED:
       // Safe Mode calls off any wave that has not landed yet.
       return {
