@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, Disclosure } from '../ui/ui';
+import { Icon, Disclosure } from '../kit/ui';
 import './Briefing.css';
 
 // Question briefing: goal, terms, and Expected vs Not Expected examples. Shown before the editor.

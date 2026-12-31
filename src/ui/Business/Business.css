@@ -149,3 +149,6 @@
   .business-icon, .business-icon img { width: 60px; }
   .business-quantity { font-size: 18px; }
 }
+
+.business-icon .glyph { display: block; width: 100%; height: auto; color: var(--primary); }
+.business-unpurchased .icon { vertical-align: -2px; }

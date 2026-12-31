@@ -30,7 +30,7 @@ export function Icon({ name, size = 16 }) {
 }
 
 // Button with explainable locked state: tapping while locked reports why.
-export function Button({ children, onClick, locked = false, reason = '', onBlocked, variant = 'default', waiting = false, className = '', ...rest }) {
+export function Button({ children, onClick, locked = false, reason = '', onBlocked = () => {}, variant = 'default', waiting = false, className = '', ...rest }) {
   const handle = e => {
     if (waiting) return;
     if (locked) {
@@ -120,5 +120,27 @@ export function Badge({ status }) {
     <span className={`ui-badge ui-badge-${status}`}>
       <Icon name={m.icon} size={12} />{m.text}
     </span>
+  );
+}
+
+// Geometric business glyphs. Each is a plain SVG on a 24px grid, no illustration and no mascot.
+const GLYPHS = {
+  lemonade_stand: 'M5 6h14l-2 14H7zM9 6V3h6v3M8 12h8',
+  newspaper_delivery: 'M4 5h13v14H4zM17 9h3v10h-3M7 9h7M7 12h7M7 15h4',
+  car_wash: 'M3 15l2-6h14l2 6v3H3zM7 18v2M17 18v2M8 12h8',
+  pizza_delivery: 'M3 7l18 0-9 14zM9 10h.01M13 11h.01M11 15h.01',
+  donut_shop: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z',
+  shrimp_boat: 'M3 14h18l-3 5H6zM12 14V4l5 6h-5M12 7L7 12h5',
+  hockey_team: 'M5 3l8 14h5v3H9L3 5zM19 6a2 2 0 11-.01 0',
+  movie_studio: 'M3 7h18v13H3zM3 7l3-4h3l-3 4M9 7l3-4h3l-3 4M15 7l3-4h3l-3 4',
+  bank: 'M3 9l9-6 9 6zM5 11v7M10 11v7M14 11v7M19 11v7M3 21h18',
+  oil_company: 'M12 3c3 4 6 7 6 11a6 6 0 01-12 0c0-4 3-7 6-11zM9 15a3 3 0 003 3',
+};
+export function Glyph({ id, size = 40 }) {
+  return (
+    <svg className="glyph" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true" focusable="false">
+      <path d={GLYPHS[id] || 'M4 4h16v16H4z'} />
+    </svg>
   );
 }

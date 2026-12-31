@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector, useDispatch } from '../../state/StoreProvider';
 import {
   zoneFor, nextZone, threatLevel, DEFENSE_KINDS, validatePlacement,
 } from '../../engine/territory';
 import { totalSlots, hardenedCount } from '../../engine/mastery';
 import { physicalRating, storeFactor, reclaimCost, PHYSICAL_RADIUS } from '../../engine/waves';
-import { getSecurityCoverage } from '../../redux/reducers/features';
-import { selectLayout } from '../../redux/selectors';
+import { getSecurityCoverage } from '../../state/reducers/features';
+import { selectLayout } from '../../state/selectors';
 import { estimateIncomePerSec } from '../../utils/game';
-import { townMove, placeDefenseAction, reclaimStoreAction } from '../../redux/actions';
-import { Button, Badge, ChoiceGroup, Toggle, Stepper } from '../ui/ui';
+import { townMove, placeDefenseAction, reclaimStoreAction } from '../../state/actions';
+import { Button, Badge, ChoiceGroup, Toggle, Stepper } from '../kit/ui';
 import { drawTown, tileAtPoint, viewFor, ZOOMS } from './drawTown';
 import { enhancedActive } from '../../utils/graphics';
 import './CommandSheet.css';

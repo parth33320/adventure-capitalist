@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { hireManager } from '../../redux/actions';
+import { useSelector, useDispatch } from '../../state/StoreProvider';
+import { hireManager } from '../../state/actions';
 import { objectToList } from '../../utils/game';
 import { canHireManager, hasAutomation, requiredSlice, AUTOMATION_TITLES } from '../../engine/automation';
-import { Button, Icon } from '../ui/ui';
+import { Button, Icon } from '../kit/ui';
 import './Managers.css';
 
 // A manager needs cash AND the matching automation slice mounted. The root reducer enforces it too.
-export function Managers({ onOpenBuild = () => {} }) {
+export function Managers({ onOpenBuild = (_slice) => {} }) {
   const managers = useSelector(state => state.managers);
   const balance = useSelector(state => state.balance);
   const features = useSelector(state => state.features);
@@ -35,9 +35,9 @@ export function Managers({ onOpenBuild = () => {} }) {
       {showModal &&
         <div className="modal">
           <div className="modal-content">
-            <div className="modal-close" onClick={() => setShowModal(false)}>
-              <img src={process.env.PUBLIC_URL + '/images/close.png'} alt="Close" />
-            </div>
+            <button type="button" className="modal-close" aria-label="Close" onClick={() => setShowModal(false)}>
+              <Icon name="close" size={24} />
+            </button>
             <h2>Managers</h2>
             <p className="sub-title">Managers run a business for you.<br/>
               They need cash and the coded Automation Timer slice.

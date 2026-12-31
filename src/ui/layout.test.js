@@ -1,10 +1,10 @@
 import fs from 'fs';
 import path from 'path';
-import { generateTown, assignStorePlots, assignAnnexPlots, COLS, ROWS } from './engine/territory';
+import { generateTown, assignStorePlots, assignAnnexPlots, COLS, ROWS } from '../engine/territory';
 import {
   toDisplay, fromDisplay, layoutMode, viewFor, tileAtPoint, canvasHeight, displaySize, drawTown, ZOOMS,
-} from './components/Command/drawTown';
-import { defaultGraphics, loadGraphics, saveGraphics, enhancedActive } from './utils/graphics';
+} from './Command/drawTown';
+import { defaultGraphics, loadGraphics, saveGraphics, enhancedActive } from '../utils/graphics';
 
 const mockMedia = map => {
   window.matchMedia = q => ({
@@ -181,10 +181,10 @@ describe('graphics preference', () => {
 describe('mobile CSS guards', () => {
   const read = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
   const theme = read('theme.css');
-  const app = read('App.css');
-  const sheet = read('components/Command/CommandSheet.css');
-  const biz = read('components/Business/Business.css');
-  const drawer = read('components/BuildDrawer/BuildDrawer.css');
+  const app = read('shell.css');
+  const sheet = read('Command/CommandSheet.css');
+  const biz = read('Business/Business.css');
+  const drawer = read('BuildDrawer/BuildDrawer.css');
 
   test('global safety rules', () => {
     expect(theme).toMatch(/\*, \*::before, \*::after \{ box-sizing: border-box; \}/);
@@ -197,7 +197,7 @@ describe('mobile CSS guards', () => {
 
   test('the shell is mobile first: a fixed bottom bar, then a sidebar from 1100px', () => {
     expect(app).toMatch(/\.side-bar \{\s*position: fixed;/);
-    expect(app).toMatch(/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
+    expect(app).toMatch(/grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
     expect(app).toMatch(/@media \(min-width: 768px\)/);
     expect(app).toMatch(/@media \(min-width: 1100px\)/);
     expect(app).toMatch(/\.main \{[^}]*calc\(84px \+ env\(safe-area-inset-bottom\)\)/);
@@ -238,9 +238,9 @@ describe('mobile CSS guards', () => {
     const walk = dir => fs.readdirSync(dir).forEach(f => {
       const p = path.join(dir, f);
       if (fs.statSync(p).isDirectory()) walk(p);
-      else if (/\.(css|js)$/.test(f) && !/\.test\.js$/.test(f) && !/serviceWorker|setupTests/.test(f)) files.push(p);
+      else if (/\.(css|js|jsx|ts|tsx)$/.test(f) && !/\.test\.(js|jsx|ts|tsx)$/.test(f)) files.push(p);
     });
-    walk(__dirname);
+    walk(path.join(__dirname, '..'));
     files.forEach(f => {
       const src = fs.readFileSync(f, 'utf8');
       expect(`${f}: ${/border-radius:\s*(50%|\d{2,}px|999)/.test(src)}`).toBe(`${f}: false`);

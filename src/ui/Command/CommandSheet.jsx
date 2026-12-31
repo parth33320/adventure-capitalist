@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector } from '../../state/StoreProvider';
 import { quarterOdds, rollQuarter, sharkTankDeal, borrow } from '../../engine/dice';
 import { applyEvent, debtTier } from '../../engine/events';
 import { mulberry32 } from '../../engine/rng';
@@ -10,12 +10,12 @@ import { RANKS, CHALLENGES, rankPerk } from '../../engine/career';
 import {
   borrowAction, repayAction, sharkDealAction, declineOfferAction, quarterRolledAction,
   raidSettledAction, promoteAction, waveDefendedAction,
-} from '../../redux/actions';
+} from '../../state/actions';
 import { estimateIncomePerSec } from '../../utils/game';
-import { getSecurityCoverage } from '../../redux/reducers/features';
+import { getSecurityCoverage } from '../../state/reducers/features';
 import { sfx } from '../../utils/audio';
 import { rivalSource } from '../../utils/rivals';
-import { Button, Icon, Badge, Stepper } from '../ui/ui';
+import { Button, Icon, Badge, Stepper } from '../kit/ui';
 import { PacketGame } from './PacketGame';
 import { BOARDS } from './CareerBoards';
 import '../BuildDrawer/Briefing.css';

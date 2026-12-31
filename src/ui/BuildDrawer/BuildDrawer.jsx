@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector } from '../../state/StoreProvider';
 import { BLUEPRINTS, getBlueprint } from '../../engine/blueprints';
 import { UNITS } from '../../engine/curriculum';
 import { runSuite, fillTemplate } from '../../engine/tddRunner';
 import { mercyFor, clampEconomy } from '../../engine/director';
-import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction, upgradeMastery, tuneFeature } from '../../redux/actions';
+import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction, upgradeMastery, tuneFeature } from '../../state/actions';
 import { MASTERY, masteryMult, nextMastery, describeEffect, isHardened, slotsFor, tuneFactor, TUNE_MAX } from '../../engine/mastery';
 import { sfx } from '../../utils/audio';
-import { Button, Icon, Badge, ChoiceGroup, Disclosure, Stepper } from '../ui/ui';
+import { Button, Icon, Badge, ChoiceGroup, Disclosure, Stepper } from '../kit/ui';
 import { PitchSheet } from './PitchSheet';
 import { Briefing } from './Briefing';
 import { briefingFor, signatureOf } from '../../engine/briefing';

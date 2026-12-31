@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector } from '../../state/StoreProvider';
 import { CountDown } from '../CountDown';
 import { Progress } from '../Progress';
-import { v4 as uuidv4 } from 'uuid';
-import { increaseBalance, decreaseBalance, buyBusiness, setLastRun } from '../../redux/actions';
+import { Glyph, Icon } from '../kit/ui';
+
+// Each run gets a fresh key so the progress bar restarts. A counter is enough; it never leaves the page.
+let runSeq = 0;
+const uuidv4 = () => 'run-' + (++runSeq);
+import { increaseBalance, decreaseBalance, buyBusiness, setLastRun } from '../../state/actions';
 import { sfx } from '../../utils/audio';
 import './Business.css';
 
-export function Business({id, name, price, lastRun, timeTaken, hasManager, quantityPurchased, icon, profit, contested}) {
+export function Business({id, name, price, lastRun, timeTaken, hasManager, quantityPurchased, profit, contested}) {
   const [uuid, setUuid] = useState(uuidv4());
   const [running, setRunning] = useState(hasManager);
   const [timeAlreadyRun, setTimeAlreadyRun] = useState(0);
@@ -65,7 +69,7 @@ export function Business({id, name, price, lastRun, timeTaken, hasManager, quant
       {!!quantityPurchased &&
         <>
         <div className="business-icon" onClick={runBusinessManually}>
-          <img src={process.env.PUBLIC_URL + '/images/' + icon} alt="icon" width="60"/>
+          <Glyph id={id} size={44} />
           <div className="business-quantity">{quantityPurchased}</div>
         </div>
         <div className="business-content">
@@ -87,9 +91,8 @@ export function Business({id, name, price, lastRun, timeTaken, hasManager, quant
       }
       {!quantityPurchased &&
         <div className={'business-unpurchased' + (balance.amount >= price ? ' active' : '')}
-          onClick={buy}
-          style={{backgroundImage: `url(${process.env.PUBLIC_URL}/images/lock.png)`}}>
-          <span>{name}</span><br/>
+          onClick={buy}>
+          <Icon name="lock" size={14} /> <span>{name}</span><br/>
           <span className="price">${price.toLocaleString()}</span>
         </div>
       }

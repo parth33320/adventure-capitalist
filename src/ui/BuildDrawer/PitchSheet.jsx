@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { spendTicket } from '../../redux/actions';
+import { useSelector, useDispatch } from '../../state/StoreProvider';
+import { spendTicket } from '../../state/actions';
 import { sanitizePitch, matchTemplate, ticketStatus } from '../../engine/pitch';
-import { Button, Icon } from '../ui/ui';
+import { Button, Icon } from '../kit/ui';
 
 const KEY = 'Empire_PitchQueue';
 const today = () => new Date().toISOString().slice(0, 10);

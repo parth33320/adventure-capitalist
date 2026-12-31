@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createGame, step, isFinished, score, PACKET_TOTAL, BRACE_DEFENSE } from '../../engine/packets';
 import { sfx } from '../../utils/audio';
-import { Button } from '../ui/ui';
+import { Button } from '../kit/ui';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,13 +1,13 @@
 import React from 'react';
-import { render, fireEvent, screen, within } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { createStore } from 'redux';
-import rootReducer from './redux/reducers';
-import App from './App';
+import { render, fireEvent, screen, within, act } from '@testing-library/react';
+import { StoreProvider } from '../state/StoreProvider';
+import { createStore } from '../state/store';
+import rootReducer from '../state/reducers';
+import App from '../App';
 
 const setup = () => {
   const store = createStore(rootReducer);
-  render(<Provider store={store}><App /></Provider>);
+  render(<StoreProvider store={store}><App /></StoreProvider>);
   return store;
 };
 
@@ -267,7 +267,7 @@ describe('Managers need coded automation', () => {
     const initial = rootReducer(undefined, { type: '@@INIT' });
     const legacy = { ...initial, managers: { ...initial.managers, alex: { ...initial.managers.alex, hired: true } } };
     const store = createStore(rootReducer, legacy);
-    render(<Provider store={store}><App /></Provider>);
+    render(<StoreProvider store={store}><App /></StoreProvider>);
     expect(store.getState().managers.alex.hired).toBe(true);
     fireEvent.click(screen.getByText('Managers'));
     expect(screen.getByText(/Alex keep working for now/)).toBeInTheDocument();
@@ -321,10 +321,10 @@ describe('Mastery in the build drawer', () => {
 });
 
 describe('Mobile shell', () => {
-  test('one set of navigation: Managers, Build, Command and Sound', () => {
+  test('one set of navigation: Town, Build, Skirmish, Command and Sound', () => {
     setup();
     const nav = screen.getByRole('navigation', { name: 'Game menu' });
-    ['Managers', 'Build', 'Command', 'Sound'].forEach(label => expect(within(nav).getAllByText(label).length).toBeGreaterThan(0));
+    ['Town', 'Build', 'Skirmish', 'Command', 'Sound'].forEach(label => expect(within(nav).getAllByText(label).length).toBeGreaterThan(0));
   });
 
   test('the balance lives in the top header and wraps instead of clipping', () => {
@@ -388,10 +388,10 @@ describe('Threat banner and Safe Mode', () => {
   test('an incoming wave shows a countdown, threat versus defense, and a way to defend', () => {
     const store = setup();
     const now = Date.now();
-    store.dispatch({
+    act(() => { store.dispatch({
       type: 'WAVE_SPAWNED',
       payload: { wave: { id: 'w1', kind: 'physical', target: { id: 'lemonade_stand', col: 2, row: 1 }, strength: 6, spawnedAt: now, arrivesAt: now + 20000, raider: null, activeDefense: 0, seed: 1 } },
-    });
+    }); });
     expect(screen.getByText(/INCOMING: Street raiders/)).toBeInTheDocument();
     expect(screen.getByText('AT RISK')).toBeInTheDocument();
     fireEvent.click(screen.getByText(/Brace \(\+1\.5\)/));
@@ -401,10 +401,10 @@ describe('Threat banner and Safe Mode', () => {
   test('cyber waves open packet defense in the Raids tab', () => {
     const store = setup();
     const now = Date.now();
-    store.dispatch({
+    act(() => { store.dispatch({
       type: 'WAVE_SPAWNED',
       payload: { wave: { id: 'w1', kind: 'cyber', target: { id: 'lemonade_stand', col: 2, row: 1 }, strength: 6, spawnedAt: now, arrivesAt: now + 20000, raider: null, activeDefense: 0, seed: 1 } },
-    });
+    }); });
     fireEvent.click(screen.getByText('Defend now'));
     expect(screen.getByText('Incoming cyber attack')).toBeInTheDocument();
     expect(screen.getAllByText(/AI Rival \(Offline\)/).length).toBeGreaterThan(0);

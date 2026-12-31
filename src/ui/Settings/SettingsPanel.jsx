@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, Toggle, Stepper, ChoiceGroup } from '../ui/ui';
+import { Icon, Toggle, Stepper, ChoiceGroup } from '../kit/ui';
 
 // Sound and graphics settings. Rendered inline in the desktop sidebar and inside a sheet on phones.
 export function SettingsPanel({ audio, onAudio, graphics, onGraphics, idPrefix = 'settings' }) {

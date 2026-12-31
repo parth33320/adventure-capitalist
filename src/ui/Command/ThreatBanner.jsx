@@ -1,10 +1,10 @@
 import React from 'react';
-import { useSelector, useDispatch, useStore } from 'react-redux';
+import { useSelector, useDispatch, useStore } from '../../state/StoreProvider';
 import { KIND_LABEL } from '../../engine/waves';
-import { liveRating } from '../../redux/waveStep';
-import { setPausedAction, waveDefendedAction } from '../../redux/actions';
+import { liveRating } from '../../state/waveStep';
+import { setPausedAction, waveDefendedAction } from '../../state/actions';
 import { useNow } from '../../utils/useNow';
-import { Button, Icon, Toggle } from '../ui/ui';
+import { Button, Icon, Toggle } from '../kit/ui';
 import './ThreatBanner.css';
 
 const BRACE = 1.5;

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { useDispatch, useStore } from 'react-redux';
-import { stepWaves } from '../../redux/waveStep';
+import { useDispatch, useStore } from '../../state/StoreProvider';
+import { stepWaves } from '../../state/waveStep';
 import { rivalSource } from '../../utils/rivals';
-import { WAVE_SPAWNED, WAVE_RESOLVED } from '../../redux/actionTypes';
+import { WAVE_SPAWNED, WAVE_RESOLVED } from '../../state/actionTypes';
 import { sfx } from '../../utils/audio';
 
 // Real-time wave director. Runs once a second, only while the tab exists, and asks the pure

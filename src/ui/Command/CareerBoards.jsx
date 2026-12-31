@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   SPRINT, RELEASE, ROADMAP, CAPITAL, CAREER_BRIEFS, checkSprint, checkRelease, checkRoadmap, checkCapital, checkPitch,
 } from '../../engine/career';
-import { Button, ChoiceGroup, Stepper, Icon, Disclosure } from '../ui/ui';
+import { Button, ChoiceGroup, Stepper, Icon, Disclosure } from '../kit/ui';
 
 function Result({ r }) {
   if (!r) return <div className="notice" role="status" />;
