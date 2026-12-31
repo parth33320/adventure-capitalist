@@ -14,6 +14,9 @@ const PATHS = {
   arrow: 'M6 3l5 5-5 5',
   close: 'M3 3l10 10M13 3L3 13',
   flask: 'M6 2h4M7 2v4L3 13h10L9 6V2',
+  person: 'M8 7.5a2.7 2.7 0 100-5.4 2.7 2.7 0 000 5.4zM2.5 14c0-3 2.4-5 5.5-5s5.5 2 5.5 5',
+  alert: 'M8 2l6.5 11.5h-13zM8 6.5v3.5M8 12v.5',
+  shield: 'M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z',
 };
 
 export function Icon({ name, size = 16 }) {
@@ -27,7 +30,7 @@ export function Icon({ name, size = 16 }) {
 }
 
 // Button with explainable locked state: tapping while locked reports why.
-export function Button({ children, onClick, locked = false, reason = '', onBlocked, variant = 'default', waiting = false, ...rest }) {
+export function Button({ children, onClick, locked = false, reason = '', onBlocked, variant = 'default', waiting = false, className = '', ...rest }) {
   const handle = e => {
     if (waiting) return;
     if (locked) {
@@ -38,7 +41,7 @@ export function Button({ children, onClick, locked = false, reason = '', onBlock
   };
   const state = waiting ? 'waiting' : locked ? 'locked' : 'ready';
   return (
-    <button type="button" className={`ui-btn ui-btn-${variant} is-${state}`}
+    <button type="button" className={`ui-btn ui-btn-${variant} is-${state}${className ? ' ' + className : ''}`}
       aria-disabled={locked || waiting} onClick={handle} {...rest}>
       {locked && <Icon name="lock" size={14} />}
       {waiting && <span className="ui-spinner" aria-hidden="true" />}
@@ -108,6 +111,9 @@ export function Badge({ status }) {
     red: { icon: 'cross', text: 'RED' },
     mounted: { icon: 'build', text: 'MOUNTED' },
     idle: { icon: 'flask', text: 'NOT RUN' },
+    hardened: { icon: 'shield', text: 'HARDENED' },
+    contested: { icon: 'alert', text: 'CONTESTED' },
+    secure: { icon: 'shield', text: 'SECURE' },
   };
   const m = map[status] || map.idle;
   return (

@@ -1,11 +1,11 @@
 /* Fixed overlay like the build drawer. When both are open, the sheet sits beside the drawer. */
 .command-sheet {
-  position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); z-index: 9;
+  position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; min-width: 0; max-height: 100dvh; z-index: 9;
   display: flex; flex-direction: column; background: var(--surface);
   border-left: 1px solid var(--border); box-shadow: -12px 0 32px rgba(0,0,0,.55);
   animation: drawer-in .18s ease-out;
 }
-.command-sheet.with-drawer { right: min(560px, 100vw); }
+.command-sheet.with-drawer { right: 0; }
 .command-sheet header { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .command-sheet h2 { margin: 0; font-size: 20px; color: var(--primary); flex: 1; }
 .command-sheet h3 { margin: 4px 0; font-size: 18px; }
@@ -41,5 +41,60 @@
 .packet-canvas { display: block; width: 100%; max-width: 300px; border: 1px solid var(--border); background: var(--background); }
 
 .territory { margin: 12px 0; border: 1px solid var(--border); background: var(--background); }
-.territory canvas { display: block; width: 100%; height: 130px; }
 .territory .caption { padding: 6px 10px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); }
+
+/* Playable town */
+.town-canvas { display: block; width: 100%; background: var(--background); border: 1px solid var(--border); }
+.town-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.town-controls { display: grid; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-top: 0; background: var(--surface); }
+.town-controls .ui-choices { flex-direction: row; flex-wrap: wrap; }
+.town-controls .ui-choice { padding: 5px 8px; font-size: 13px; }
+.town-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.territory .caption { border-top: 0; }
+.store-panel { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--primary); background: var(--background); }
+.store-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.rival-note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--border); border-left: 3px solid var(--accent); background: var(--background); font-size: 13px; }
+.rival-tag { display: inline-block; margin-left: 8px; padding: 0 6px; font-size: 11px; color: var(--accent); border: 1px solid var(--accent); }
+
+/* ---- Mobile first: the command sheet is a full-screen overlay. ---- */
+.command-sheet header {
+  position: sticky; top: 0; z-index: 2; flex: 0 0 auto; background: var(--surface);
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+}
+.command-sheet .drawer-body { min-width: 0; padding: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; overflow-x: hidden; }
+.command-sheet .drawer-tabs { flex-wrap: wrap; padding: 8px 12px 0; }
+
+.odds li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label pct" "bar bar";
+  gap: 4px 8px;
+}
+.odds li > :nth-child(1) { grid-area: label; min-width: 0; }
+.odds li > :nth-child(2) { grid-area: bar; }
+.odds li > :nth-child(3) { grid-area: pct; text-align: right; }
+
+.rivals li { flex-wrap: wrap; min-width: 0; }
+.rivals li > div { flex: 1 1 200px; min-width: 0; }
+.board-row { min-width: 0; }
+.board-row > span { min-width: 0; flex: 1 1 140px; }
+.stats { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); }
+.stats dt, .stats dd { min-width: 0; overflow-wrap: anywhere; }
+.card, .store-panel, .rival-note { min-width: 0; }
+.territory { min-width: 0; max-width: 100%; }
+.territory .caption { line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; }
+.town-wrap { width: 100%; min-width: 0; }
+.town-canvas { display: block; width: 100%; max-width: 100%; }
+.town-controls .ui-choices { min-width: 0; }
+
+@media (min-width: 480px) {
+  .odds li { grid-template-columns: minmax(0, 1fr) 100px 56px; grid-template-areas: "label bar pct"; gap: 8px; }
+}
+@media (min-width: 1100px) {
+  .command-sheet { width: 520px; }
+  .command-sheet .drawer-body { padding: 16px; }
+}
+/* Only on wide desktops does the sheet sit beside the build drawer. */
+@media (min-width: 1140px) {
+  .command-sheet.with-drawer { right: 560px; }
+}

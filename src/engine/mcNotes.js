@@ -167,6 +167,36 @@ export const MC_NOTES = {
     ],
   },
 
+  automation_timer: {
+    solutionSteps: [
+      'The lines above already limit elapsed time to a safe range.',
+      'Divide that safe time by the cycle length to see how many cycles fit.',
+      'Count only whole cycles, and handle a cycle length of zero.',
+    ],
+    lines: [
+      L('function automationCycles(lastRun, now, intervalMs) {', 'inputs: last run, current time, cycle length', 'Function signature and inputs',
+        'automationCycles takes the time the business last ran, the current time, and how long one cycle lasts, all in milliseconds.',
+        'automationCycles(0, 10000, 3000).',
+        'automationCycles(0, 10000) leaves intervalMs undefined and the math becomes NaN.'),
+      L('const maxMs = 3600000;', 'the most time we will ever count', 'A named limit',
+        'A named constant makes the limit easy to read and change. 3,600,000 milliseconds is one hour.',
+        'maxMs = 3600000 is 60 minutes times 60 seconds times 1000.',
+        'A bare number buried in the math is easy to get wrong and hard to explain.'),
+      L('const elapsed = Math.min(Math.max(0, now - lastRun), maxMs);', 'elapsed time, never below 0 or above the limit', 'Clamping with Math.max and Math.min',
+        'Math.max(0, ...) lifts a negative result to zero, so a clock set backwards counts nothing. Math.min(..., maxMs) lowers anything bigger than the limit, so a huge jump cannot pay out days.',
+        'now = 1000, lastRun = 5000 gives -4000, which Math.max turns into 0. A jump of 99,999,999 becomes 3,600,000.',
+        'Without the clamp, a backwards clock gives negative cycles and a forward jump gives thousands of free cycles.'),
+      L('return ____;', 'number of finished cycles', 'Whole-cycle counting with division and a guard',
+        'Dividing elapsed time by the cycle length gives a fraction of cycles. Only whole finished cycles count, and a cycle length of zero must not divide.',
+        '10000 ms with a 3000 ms cycle fits 3 whole cycles. 2999 ms fits none.',
+        'Rounding up counts a cycle that has not finished. An interval of 0 would give Infinity.'),
+    ],
+    options: [
+      'GREEN. Math.floor keeps only finished cycles (10000 / 3000 gives 3, 2999 / 3000 gives 0), it uses the clamped elapsed value, and intervalMs > 0 guards the zero interval.',
+      'RED. It ignores the clamp. A backwards clock gives -2 instead of 0, a huge jump gives 99999 instead of 3600, and a zero interval gives null (Infinity) instead of 0.',
+      'RED. Math.round counts a cycle that has not finished: 2999 ms of a 3000 ms cycle gives 1 instead of 0. A zero interval also gives null (Infinity) instead of 0.',
+    ],
+  },
   static_path_safe: {
     solutionSteps: [
       'A safe path must begin with a slash, like every real route.',

@@ -27,7 +27,9 @@ let counter = 0;
 const mk = s => {
   const i = counter++;
   const template = `function ${s.entry}(${s.args}) {\n${s.pre || ''}  return ____;\n}`;
-  const effect = s.sec
+  const effect = s.fx
+    ? s.fx
+    : s.sec
     ? { kind: 'security', coverage: 0.05, cost: 0 }
     : { kind: 'multiplier', business: BUSINESSES[i % BUSINESSES.length], factor: 1.5, cost: 0 };
   return {
@@ -384,6 +386,23 @@ export const SPECS = [
       U('fully ready', [{ deployed: true, baseline: 10, customs: 2 }], true),
       R('not deployed', [{ deployed: false, baseline: 10, customs: 3 }], false),
       R('only one custom feature', [{ deployed: true, baseline: 10, customs: 1 }], false),
+    ],
+  },
+  {
+    id: 'automation_timer', title: 'Automation Timer', unit: 'web103-u6', concept: 'cooldown-clamp',
+    fx: { kind: 'automation', business: 'lemonade_stand', cost: 0 },
+    entry: 'automationCycles', args: 'lastRun, now, intervalMs',
+    pre: '  const maxMs = 3600000;\n  const elapsed = Math.min(Math.max(0, now - lastRun), maxMs);\n',
+    summary: 'Teach a business to run itself: count finished cycles safely. Mounting this unlocks hiring managers.',
+    task: 'Write automationCycles(lastRun, now, intervalMs): how many whole cycles finished, using clamped elapsed time.',
+    opts: ['intervalMs > 0 ? Math.floor(elapsed / intervalMs) : 0', 'Math.floor((now - lastRun) / intervalMs)', 'Math.round(elapsed / intervalMs)'],
+    hints: ['Only count cycles that fully finished.', 'Guard the division when the interval is zero.'],
+    tests: [
+      U('three full cycles', [0, 10000, 3000], 3),
+      U('a partial cycle does not count', [0, 2999, 3000], 0),
+      R('a clock that runs backwards counts nothing', [5000, 1000, 3000], 0),
+      S('a huge time jump is clamped to one hour', [0, 99999999, 1000], 3600),
+      R('a zero interval never divides by zero', [0, 1000, 0], 0),
     ],
   },
 ];

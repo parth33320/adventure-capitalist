@@ -1,4 +1,4 @@
-import { BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE } from '../actionTypes';
+import { BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, WAVE_RESOLVED } from '../actionTypes';
 
 export const BURST_MS = 120000;
 
@@ -47,6 +47,12 @@ export default function(state = initialState, action) {
         pendingRaid: false,
         shieldUntil: action.payload.shieldUntil || state.shieldUntil,
         lastMessage: action.payload.message,
+      };
+    case WAVE_RESOLVED:
+      return {
+        ...state,
+        shieldUntil: Math.max(state.shieldUntil, action.payload.outcome.shieldUntil || 0),
+        lastMessage: action.payload.outcome.message,
       };
     case PROMOTE:
       return { ...state, rank: Math.max(state.rank, action.payload.rank) };

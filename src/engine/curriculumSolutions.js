@@ -31,6 +31,7 @@ const ANSWERS = {
   score_percent: 'required > 0 ? Math.round(100 * earned / required) : 0',
   within_extension: 'submittedMs <= dueMs + 48 * 3600000',
   demo_ready: 'app.deployed && app.baseline >= 10 && app.customs >= 2',
+  automation_timer: 'intervalMs > 0 ? Math.floor(elapsed / intervalMs) : 0',
 };
 
 export const EXTRA_SOLUTIONS = {};

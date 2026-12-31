@@ -6,5 +6,46 @@ import awayEarning from "./awayEarning";
 import features from "./features";
 import learning from "./learning";
 import empire from "./empire";
+import town from "./town";
+import { HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED } from "../actionTypes";
+import { canHireManager } from "../../engine/automation";
+import { validatePlacement, DEFENSE_KINDS } from "../../engine/territory";
+import { reclaimCost } from "../../engine/waves";
+import { estimateIncomePerSec } from "../../utils/game";
+import { selectLayout, selectSlotsFree } from "../selectors";
 
-export default combineReducers({ balance, businesses, managers, awayEarning, features, learning, empire });
+const combined = combineReducers({ balance, businesses, managers, awayEarning, features, learning, empire, town });
+
+// Rules that need more than one slice of state live here, so no UI can bypass them:
+//  - a manager needs cash AND its automation slice mounted, and is charged the real price
+//  - a defense must be a legal placement, and is charged the real cost (or a mastery slot)
+//  - reclaiming a store charges the real bail
+export default function rootReducer(state, action) {
+  if (state) {
+    if (action.type === HIRE_MANAGER) {
+      const manager = state.managers[action.payload.manager.id];
+      const verdict = canHireManager({ manager, balance: state.balance.amount, features: state.features });
+      if (!verdict.ok) return state;
+      return combined(state, { ...action, payload: { ...action.payload, manager } });
+    }
+    if (action.type === TOWN_PLACE_DEFENSE) {
+      const d = action.payload.defense;
+      const { town, bands, storePlots, annexPlots } = selectLayout(state);
+      const v = validatePlacement({
+        town, kind: d.kind, col: d.col, row: d.row, bands, storePlots, annexPlots,
+        defenses: state.town.defenses, cash: state.balance.amount,
+        slotsFree: selectSlotsFree(state), useSlot: d.viaSlot,
+      });
+      if (!v.ok || !DEFENSE_KINDS[d.kind]) return state;
+      return combined(state, { ...action, payload: { defense: { ...d, viaSlot: v.viaSlot }, cost: v.cost } });
+    }
+    if (action.type === STORE_RECLAIMED) {
+      const store = state.town.stores[action.payload.businessId];
+      if (!store || store.status !== 'contested') return state;
+      const cost = reclaimCost(store, estimateIncomePerSec(state));
+      if (state.balance.amount < cost) return state;
+      return combined(state, { ...action, payload: { ...action.payload, cost } });
+    }
+  }
+  return combined(state, action);
+}

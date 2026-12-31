@@ -66,3 +66,7 @@
 }
 .ui-disclosure-head[aria-expanded="true"] .icon { transform: rotate(90deg); }
 .ui-disclosure-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.ui-badge-hardened { color: var(--primary); background: rgba(212,161,75,.12); }
+.ui-badge-contested { color: var(--destructive); }
+.ui-badge-secure { color: var(--success); }

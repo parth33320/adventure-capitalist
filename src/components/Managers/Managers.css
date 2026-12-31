@@ -15,33 +15,39 @@
   align-items: center;
   justify-content: space-between;
   margin: auto;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   max-width: 450px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
 }
-.manager .manager-info {
-  margin-right: 15px;
+  .manager .manager-info {
+  flex: 1 1 180px;
+  min-width: 0;
+  margin-right: 0;
 }
 .manager .manager-name {
-  font-size: 22px;
+  font-size: 18px;
   color: var(--primary);
 }
 .manager .manager-desc {
   font-size: 18px;
   color: var(--muted);
 }
-.manager button {
-  padding: 10px;
-  width: 150px;
-  font-size: 16px;
-  border-radius: var(--radius);
-  border: none;
-  cursor: pointer;
-}
-.manager button:not([disabled]) {
-  background-color: var(--accent);
-  color: #0D1117;
-}
 .manager-list {
-  max-height: 65vh;
-  overflow: auto;
+  max-height: none;
+  min-width: 0;
+}
+.manager-need { margin-top: 4px; font-size: 13px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+.manager-grace, .manager-notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px auto; max-width: 450px;
+  padding: 8px 10px; border: 1px solid var(--border); border-left: 3px solid var(--primary); background: var(--background);
+  font-size: 14px;
+}
+.manager-notice:empty { display: none; }
+.manager .manager-desc, .manager .manager-name { overflow-wrap: anywhere; }
+.manager-btn .mb-inner { display: inline-flex; align-items: center; gap: 6px; }
+@media (min-width: 1100px) {
+  .manager-list { max-height: 65vh; overflow: auto; }
+  .manager .manager-name { font-size: 22px; }
 }

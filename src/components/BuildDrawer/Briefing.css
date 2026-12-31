@@ -31,3 +31,18 @@
   .b-split .b-red { border-right: 0; border-bottom: 1px solid var(--border); }
   .b-row { grid-template-columns: 1fr; }
 }
+
+/* ---- Mobile first ---- */
+.briefing { min-width: 0; }
+.b-split { grid-template-columns: minmax(0, 1fr); }
+.b-split .b-red { border-right: 0; border-bottom: 1px solid var(--border); }
+.b-terms { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); }
+.b-terms dt, .b-terms dd { min-width: 0; overflow-wrap: anywhere; }
+.b-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.b-val, .b-call, .b-why, .b-label { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (min-width: 520px) {
+  .b-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .b-split .b-red { border-right: 1px solid var(--border); border-bottom: 0; }
+  .b-row { grid-template-columns: 170px minmax(0, 1fr); gap: 8px; }
+  .b-terms { grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); }
+}

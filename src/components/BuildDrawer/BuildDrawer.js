@@ -4,9 +4,10 @@ import { BLUEPRINTS, getBlueprint } from '../../engine/blueprints';
 import { UNITS } from '../../engine/curriculum';
 import { runSuite, fillTemplate } from '../../engine/tddRunner';
 import { mercyFor, clampEconomy } from '../../engine/director';
-import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction } from '../../redux/actions';
+import { decreaseBalance, increaseBalance, mountFeature, recordResult, recordEdit, consumeCrateAction, upgradeMastery, tuneFeature } from '../../redux/actions';
+import { MASTERY, masteryMult, nextMastery, describeEffect, isHardened, slotsFor, tuneFactor, TUNE_MAX } from '../../engine/mastery';
 import { sfx } from '../../utils/audio';
-import { Button, Icon, Badge, ChoiceGroup, Disclosure } from '../ui/ui';
+import { Button, Icon, Badge, ChoiceGroup, Disclosure, Stepper } from '../ui/ui';
 import { PitchSheet } from './PitchSheet';
 import { Briefing } from './Briefing';
 import { briefingFor, signatureOf } from '../../engine/briefing';
@@ -126,10 +127,49 @@ function Editor({ step, input, setInput, onEdit }) {
   );
 }
 
+// Shows the current mastery, what it is worth, and exactly what the next level adds.
+function MasteryPanel({ blueprint, level, mounted, tune, onTune }) {
+  const info = MASTERY[level];
+  const next = nextMastery(level);
+  const mult = masteryMult(level) * tuneFactor(level, tune);
+  return (
+    <section className="mastery" aria-label="Mastery">
+      <div className="mastery-head">
+        <span><Icon name="build" size={14} /> Mastery: Level {level} ({info.name})</span>
+        <span className="mono">effect x{mult.toFixed(2)}</span>
+        {isHardened(level) && <Badge status="hardened" />}
+      </div>
+      <p className="mono mastery-effect">
+        {describeEffect(blueprint.effect, level, tune)}
+        {mounted ? '' : ' (applies when you mount it)'}
+      </p>
+      {slotsFor(level) > 0 && <p className="mastery-line"><Icon name="shield" size={12} /> Grants +1 defense slot for the town map.</p>}
+      {next
+        ? <p className="mastery-next"><Icon name="arrow" size={12} /> {next.text}</p>
+        : <p className="mastery-line"><Icon name="check" size={12} /> Full code mastery reached.</p>}
+      <ol className="mastery-ladder">
+        {[1, 2, 3, 4].map(l => (
+          <li key={l} className={l <= level ? 'done' : ''}>
+            <Icon name={l <= level ? 'check' : 'lock'} size={12} />
+            <span className="mono">L{l}</span> <span>{MASTERY[l].name}: {MASTERY[l].bonus}</span>
+          </li>
+        ))}
+      </ol>
+      {isHardened(level) && mounted && (
+        <div className="board-row">
+          <span>Tuning <span className="mono muted">+3% effect per step</span></span>
+          <Stepper label="Tuning" value={tune} min={0} max={TUNE_MAX} onChange={onTune} />
+        </div>
+      )}
+      {!isHardened(level) && <p className="muted">Passes after a step-down or on a transfer check never raise mastery.</p>}
+    </section>
+  );
+}
 function Slice({ blueprint, onBack }) {
   const dispatch = useDispatch();
   const balance = useSelector(s => s.balance.amount);
   const mounted = useSelector(s => s.features.mounted[blueprint.id]);
+  const verified = useSelector(s => (s.features.verified || {})[blueprint.id]);
   const memory = useSelector(s => s.learning.memory);
   const [stepIdx, setStepIdx] = useState(0);
   const [inputs, setInputs] = useState({});
@@ -168,6 +208,8 @@ function Slice({ blueprint, onBack }) {
       conceptId: concept, pass, level: step.level, usedReveal: false, usedStepDown,
       isDebug: !!blueprint.debug, isTransfer,
     }));
+    // Mastery counts only independent passes: not after a step-down, and never on a transfer check.
+    if (pass && !isTransfer && !usedStepDown) dispatch(upgradeMastery(blueprint.id, step.level));
     if (pass) sfx.pass(); else sfx.fail();
   };
 
@@ -198,6 +240,12 @@ function Slice({ blueprint, onBack }) {
       <button type="button" className="link-back" onClick={onBack}><Icon name="arrow" size={12} /> All slices</button>
       <h3>{head.title}</h3>
       <p className="muted">{head.summary}</p>
+
+      {!isTransfer && (
+        <MasteryPanel blueprint={blueprint} level={mounted ? (mounted.mastery || 1) : (verified || 1)}
+          mounted={!!mounted} tune={mounted ? (mounted.tune || 0) : 0}
+          onTune={v => dispatch(tuneFeature(blueprint.id, v))} />
+      )}
 
       {!blueprint.debug && !isTransfer && (
         <div className="ladder" role="tablist" aria-label="Faded repetition ladder">

@@ -58,3 +58,11 @@ export function botStep(bot, options, ctx) {
 export function tickBot(bot, seconds) {
   return { ...bot, cash: bot.cash + bot.incomePerSec * seconds };
 }
+
+// How eager a rival is to attack on its own. Trailing rivals gamble more, strong ones raid less.
+// Used by the wave planner so bot raids happen autonomously, still under the anti-bullying rules.
+export function raidAppetite(rival, medianPower) {
+  const trailing = rival.power < medianPower;
+  const base = trailing ? 0.15 + 0.25 * (1 - rival.skill) : 0.05 + 0.1 * (1 - rival.skill);
+  return clamp(base, 0, 0.5);
+}

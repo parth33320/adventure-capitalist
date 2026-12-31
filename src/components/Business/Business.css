@@ -1,84 +1,114 @@
+/* Mobile first: one full-width column of compact cards. */
 .business {
+  position: relative;
   display: flex;
   align-items: flex-end;
-  flex-basis: 50%;
-  padding: 15px;
-  box-sizing: border-box;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
 }
 .business-icon {
-  margin-right: 10px;
+  flex: 0 0 auto;
+  width: 48px;
   cursor: pointer;
 }
+.business-icon img { display: block; width: 48px; height: auto; }
 .business-content {
-  flex-grow: 1;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .business-quantity {
-  width: 70px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 2px;
   border-radius: 2px;
   background-color: var(--primary);
   color: #111;
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
   text-align: center;
   border: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .business-buy-and-timer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
 }
 .business-buy {
-  padding: 5px 10px 0;
-  flex-grow: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  margin-right: 10px;
-  display: flex;
-  justify-content: space-between;
   cursor: pointer;
   user-select: none;
 }
+.business-buy > span { min-width: 0; overflow-wrap: anywhere; }
 .business-buy.active {
   background-color: var(--primary);
   color: #111;
 }
-
 .business-timer {
-  padding-top: 5px;
-  width: 80px;
+  min-width: 78px;
+  min-height: 44px;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .business-progress {
   position: relative;
   cursor: pointer;
+  min-width: 0;
 }
 .business-progress .business-profit {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   z-index: 1;
   text-shadow: 0 1px 2px #000;
-  position: absolute;
-  top: 8px;
-  left: 15px;
 }
-
 .business-unpurchased {
   width: 100%;
+  min-width: 0;
   margin: auto;
   text-align: center;
-  padding: 5px;
-  font-size: 22px;
+  padding: 10px 12px;
+  font-size: 18px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
   background-color: var(--surface-raised);
   border: 1px dashed var(--muted);
   border-radius: var(--radius);
   color: var(--muted);
   background-repeat: no-repeat;
   background-position: 10px center;
-  opacity: 0.5;
+  background-size: 28px auto;
+  opacity: 0.6;
 }
 .business-unpurchased.active {
   background-color: var(--primary);
@@ -89,11 +119,33 @@
 }
 .business-unpurchased .price {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: inherit;
 }
+.business-contested {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  padding: 0 6px;
+  font: 700 11px var(--font-mono);
+  letter-spacing: .04em;
+  color: var(--destructive);
+  border: 1px solid var(--destructive);
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
 
-@media (max-width: 1100px) {
-  .business {
-    flex-basis: 100%;
-  }
+/* Ultra-narrow phones: stack buy and timer. */
+@media (max-width: 359px) {
+  .business { gap: 8px; padding: 8px; }
+  .business-icon, .business-icon img { width: 40px; }
+  .business-buy-and-timer { grid-template-columns: minmax(0, 1fr); }
+  .business-timer { min-width: 0; }
+}
+
+@media (min-width: 768px) {
+  .business { padding: 15px; gap: 12px; }
+  .business-icon, .business-icon img { width: 60px; }
+  .business-quantity { font-size: 18px; }
 }

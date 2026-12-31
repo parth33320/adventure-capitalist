@@ -1,4 +1,4 @@
-import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE, BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE } from './actionTypes';
+import { INCREASE_BALANCE, DECREASSE_BALANCE, BUY_BUSINESS, SET_LAST_RUN, HIRE_MANAGER, MOUNT_FEATURE, RECORD_RESULT, RECORD_EDIT, CONSUME_CRATE, BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, UPGRADE_MASTERY, TUNE_FEATURE, TOWN_MOVE, TOWN_PLACE_DEFENSE, TOWN_SET_PAUSED, WAVE_SCHEDULED, WAVE_SPAWNED, WAVE_DEFENDED, WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED } from './actionTypes';
 
 export const increaseBalance = amount => ({
   type: INCREASE_BALANCE,
@@ -35,9 +35,10 @@ export const hireManager = (manager) => ({
     manager
   }
 });
-export const mountFeature = (blueprintId, effect) => ({
+// masteryLevel is optional. Without it the reducer uses the highest level already verified for this slice.
+export const mountFeature = (blueprintId, effect, masteryLevel) => ({
   type: MOUNT_FEATURE,
-  payload: { blueprintId, effect }
+  payload: { blueprintId, effect, masteryLevel }
 });
 
 // info: { conceptId, pass, level, usedReveal, usedStepDown, isDebug, isTransfer }
@@ -70,3 +71,21 @@ export const raidSettledAction = ({ playerDelta, shieldUntil = 0, message }) => 
   type: RAID_SETTLED, payload: { playerDelta, shieldUntil, message }
 });
 export const promoteAction = rank => ({ type: PROMOTE, payload: { rank } });
+
+// Mastery: the highest independently verified level of a slice (never from step-downs).
+export const upgradeMastery = (blueprintId, level) => ({ type: UPGRADE_MASTERY, payload: { blueprintId, level } });
+export const tuneFeature = (blueprintId, value) => ({ type: TUNE_FEATURE, payload: { blueprintId, value } });
+
+// Town and waves. Cash moves inside the same action so it stays atomic.
+export const townMove = (dc, dr, bands) => ({ type: TOWN_MOVE, payload: { dc, dr, bands } });
+export const placeDefenseAction = ({ kind, col, row, viaSlot }) => ({
+  type: TOWN_PLACE_DEFENSE,
+  payload: { defense: { id: `${kind}-${col}-${row}`, kind, col, row, viaSlot: !!viaSlot }, cost: 0 }
+});
+export const setPausedAction = paused => ({ type: TOWN_SET_PAUSED, payload: { paused } });
+export const waveScheduledAction = nextWaveAt => ({ type: WAVE_SCHEDULED, payload: { nextWaveAt } });
+export const waveSpawnedAction = wave => ({ type: WAVE_SPAWNED, payload: { wave } });
+export const waveDefendedAction = amount => ({ type: WAVE_DEFENDED, payload: { amount } });
+export const waveResolvedAction = (outcome, nextWaveAt, now) => ({ type: WAVE_RESOLVED, payload: { outcome, nextWaveAt, now } });
+export const reclaimStoreAction = businessId => ({ type: STORE_RECLAIMED, payload: { businessId, cost: 0 } });
+export const storesExpiredAction = now => ({ type: STORES_EXPIRED, payload: { now } });

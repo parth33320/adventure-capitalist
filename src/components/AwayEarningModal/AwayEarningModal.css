@@ -1,6 +1,7 @@
 .come-back-info {
   margin: 30px 0;
-  font-size: 24px;
+  font-size: clamp(16px, 5vw, 24px);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 .come-back-info .away-time {

@@ -7,7 +7,7 @@ import { increaseBalance, decreaseBalance, buyBusiness, setLastRun } from '../..
 import { sfx } from '../../utils/audio';
 import './Business.css';
 
-export function Business({id, name, price, lastRun, timeTaken, hasManager, quantityPurchased, icon, profit}) {
+export function Business({id, name, price, lastRun, timeTaken, hasManager, quantityPurchased, icon, profit, contested}) {
   const [uuid, setUuid] = useState(uuidv4());
   const [running, setRunning] = useState(hasManager);
   const [timeAlreadyRun, setTimeAlreadyRun] = useState(0);
@@ -61,6 +61,7 @@ export function Business({id, name, price, lastRun, timeTaken, hasManager, quant
 
   return (
     <div className="business">
+      {!!quantityPurchased && contested && <div className="business-contested" role="status">CONTESTED: income reduced</div>}
       {!!quantityPurchased &&
         <>
         <div className="business-icon" onClick={runBusinessManually}>

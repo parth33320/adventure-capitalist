@@ -106,3 +106,69 @@
 .other-options { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
 .other-options li { padding: 6px 8px; border: 1px solid var(--border); background: var(--surface); }
 .other-options code { font-size: 12px; word-break: break-word; }
+
+/* Mastery */
+.mastery { margin: 10px 0; padding: 8px 12px; border: 1px solid var(--border); border-left: 3px solid var(--primary); background: var(--background); }
+.mastery-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
+.mastery-head .icon { color: var(--primary); }
+.mastery-effect { margin: 4px 0; font-size: 13px; color: var(--accent); }
+.mastery-next, .mastery-line { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; color: var(--primary); }
+.mastery-line { color: var(--foreground); }
+.mastery-ladder { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+.mastery-ladder li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mastery-ladder .done { color: var(--success); }
+
+/* ---- Mobile first: the drawer is a full-screen overlay on phones and tablets. ---- */
+.build-drawer {
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.build-drawer header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: 0 0 auto;
+  background: var(--surface);
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+}
+.drawer-close {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.drawer-tabs { flex-wrap: wrap; padding: 8px 12px 0; }
+.drawer-body {
+  min-width: 0;
+  padding: 12px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.ladder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.ladder .ui-tab { min-width: 0; justify-content: flex-start; text-align: left; }
+.slice-list button, .line-card, .b-examples li, .results li, .results, .mastery, .why-failed, .walkthrough { min-width: 0; }
+.slice-list button { grid-template-columns: minmax(0, 1fr) auto; }
+.results li { overflow-wrap: anywhere; }
+.ui-choices { min-width: 0; }
+.ui-choice { min-width: 0; }
+.ui-choice code { min-width: 0; font-size: 13px; }
+.blank-input { max-width: 100%; }
+
+@media (min-width: 520px) {
+  .ladder { display: flex; flex-wrap: wrap; }
+  .ladder .ui-tab { flex: 1 1 auto; }
+}
+@media (min-width: 1100px) {
+  .build-drawer { width: min(560px, 100vw); }
+  .drawer-body { padding: 16px; }
+}
+
+.mastery-ladder li { display: grid; grid-template-columns: 14px 26px minmax(0, 1fr); align-items: start; gap: 4px 6px; }
+.mastery-ladder li .icon { margin-top: 3px; }

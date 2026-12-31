@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, fireEvent, screen, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import rootReducer from './redux/reducers';
@@ -229,5 +229,205 @@ describe('Level 1 multiple-choice teaching', () => {
     fireEvent.click(screen.getByText('Run tests'));
     expect(screen.getByText('Why your choice failed')).toBeInTheDocument();
     expect(screen.getByText(/It converts to text but escapes nothing/)).toBeInTheDocument();
+  });
+});
+
+const mockWide = wide => {
+  window.matchMedia = q => ({
+    matches: q === '(min-width: 1140px)' ? wide : false, media: q,
+    addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  });
+};
+afterEach(() => { delete window.matchMedia; localStorage.clear(); document.documentElement.removeAttribute('data-graphics'); });
+
+describe('Managers need coded automation', () => {
+  test('a locked Hire explains why and jumps into the Automation Timer slice', () => {
+    const store = setup();
+    store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 500 } });
+    fireEvent.click(screen.getByText('Managers'));
+    fireEvent.click(screen.getAllByText('Hire')[0]);
+    expect(store.getState().managers.alex.hired).toBe(false);
+    expect(screen.getAllByText(/Automation slice required/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText('Open Automation Timer slice'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    expect(screen.getByText('Automation Timer')).toBeInTheDocument();
+  });
+
+  test('once the slice is mounted the hire works and costs the real price', () => {
+    const store = setup();
+    store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 100 } });
+    store.dispatch({ type: 'MOUNT_FEATURE', payload: { blueprintId: 'automation_timer', effect: { kind: 'automation', business: 'lemonade_stand', cost: 0 } } });
+    fireEvent.click(screen.getByText('Managers'));
+    fireEvent.click(screen.getAllByText('Hire')[0]);
+    expect(store.getState().managers.alex.hired).toBe(true);
+    expect(store.getState().balance.amount).toBe(80);
+  });
+
+  test('an older save with a hired manager keeps it and shows a clear grace notice with a jump', () => {
+    const initial = rootReducer(undefined, { type: '@@INIT' });
+    const legacy = { ...initial, managers: { ...initial.managers, alex: { ...initial.managers.alex, hired: true } } };
+    const store = createStore(rootReducer, legacy);
+    render(<Provider store={store}><App /></Provider>);
+    expect(store.getState().managers.alex.hired).toBe(true);
+    fireEvent.click(screen.getByText('Managers'));
+    expect(screen.getByText(/Alex keep working for now/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Open slice', { selector: '.manager-grace button span' }));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    expect(screen.getByText('Automation Timer')).toBeInTheDocument();
+  });
+});
+describe('Mastery in the build drawer', () => {
+  const openLemonade = () => {
+    const store = setup();
+    fireEvent.click(screen.getByText('Build'));
+    fireEvent.click(screen.getByText('Lemonade Profit Route'));
+    return store;
+  };
+
+  test('shows the multiplier and what the next level adds', () => {
+    openLemonade();
+    expect(screen.getByText(/Mastery: Level 1 \(Multiple choice\)/)).toBeInTheDocument();
+    expect(screen.getByText('effect x1.00')).toBeInTheDocument();
+    expect(screen.getByText(/Upgrade at Level 2 \(\+25% effect and counts toward the daily R&D ticket\)/)).toBeInTheDocument();
+  });
+
+  test('an independent Free text pass raises mastery to Level 2 and the multiplier to x1.25', () => {
+    const store = openLemonade();
+    fireEvent.click(screen.getByText(/Free text/, { selector: '[role="tab"]' }));
+    fireEvent.change(screen.getByLabelText('Blank 1'), { target: { value: 'n * (price - cost)' } });
+    fireEvent.click(screen.getByText('Run tests'));
+    expect(store.getState().features.verified.lemonade_profit).toBe(2);
+    expect(screen.getByText(/Mastery: Level 2 \(Free text\)/)).toBeInTheDocument();
+    expect(screen.getByText('effect x1.25')).toBeInTheDocument();
+    expect(screen.getByText(/Upgrade at Level 3/)).toBeInTheDocument();
+  });
+
+  test('passes after a mercy step-down never raise mastery', () => {
+    const store = openLemonade();
+    fireEvent.click(screen.getByText(/Free text/, { selector: '[role="tab"]' }));
+    for (let i = 0; i < 3; i++) {
+      fireEvent.change(screen.getByLabelText('Blank 1'), { target: { value: 'n' } });
+      fireEvent.click(screen.getByText('Run tests'));
+    }
+    fireEvent.click(screen.getByText('Step down one tier (reduced credit)'));
+    fireEvent.click(screen.getByText('n * (price - cost)'));
+    fireEvent.click(screen.getByText('Run tests'));
+    fireEvent.click(screen.getByText(/Free text/, { selector: '[role="tab"]' }));
+    fireEvent.change(screen.getByLabelText('Blank 1'), { target: { value: 'n * (price - cost)' } });
+    fireEvent.click(screen.getByText('Run tests'));
+    expect(store.getState().features.verified.lemonade_profit || 1).toBe(1);
+    expect(store.getState().learning.proof.step2Pass).toBe(false);
+  });
+});
+
+describe('Mobile shell', () => {
+  test('one set of navigation: Managers, Build, Command and Sound', () => {
+    setup();
+    const nav = screen.getByRole('navigation', { name: 'Game menu' });
+    ['Managers', 'Build', 'Command', 'Sound'].forEach(label => expect(within(nav).getAllByText(label).length).toBeGreaterThan(0));
+  });
+
+  test('the balance lives in the top header and wraps instead of clipping', () => {
+    setup();
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('$0')).toBeInTheDocument();
+  });
+
+  test('Sound opens an in-app sheet with volume and a Lite or Enhanced graphics choice', () => {
+    setup();
+    fireEvent.click(screen.getByText('Sound'));
+    const sheet = screen.getByRole('dialog', { name: 'Sound and graphics settings' });
+    expect(within(sheet).getByText('Volume')).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByText('Enhanced'));
+    expect(localStorage.getItem('Empire_Graphics')).toBe('enhanced');
+    expect(document.documentElement.getAttribute('data-graphics')).toBe('enhanced');
+    fireEvent.click(within(sheet).getByText('Lite'));
+    expect(document.documentElement.getAttribute('data-graphics')).toBe('lite');
+    fireEvent.click(screen.getByLabelText('Close settings'));
+    expect(screen.queryByRole('dialog', { name: 'Sound and graphics settings' })).toBeNull();
+  });
+
+  test('graphics defaults to lite on a phone', () => {
+    mockWide(false);
+    setup();
+    expect(document.documentElement.getAttribute('data-graphics')).toBe('lite');
+  });
+
+  test('on a narrow screen only the newest overlay is shown', () => {
+    mockWide(false);
+    setup();
+    fireEvent.click(screen.getByText('Build'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Command'));
+    expect(screen.getByRole('dialog', { name: 'Command sheet' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Build drawer' })).toBeNull();
+    fireEvent.click(screen.getByText('Build'));
+    expect(screen.queryByRole('dialog', { name: 'Command sheet' })).toBeNull();
+  });
+
+  test('on a wide desktop both overlays can be open side by side', () => {
+    mockWide(true);
+    setup();
+    fireEvent.click(screen.getByText('Build'));
+    fireEvent.click(screen.getByText('Command'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Command sheet' })).toBeInTheDocument();
+  });
+});
+
+describe('Threat banner and Safe Mode', () => {
+  test('the banner is always present and Safe Mode explains what it pauses', () => {
+    const store = setup();
+    expect(screen.getByText(/NO INCOMING THREATS/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Safe Mode' }));
+    expect(store.getState().town.paused).toBe(true);
+    expect(screen.getByText(/SAFE MODE ON/)).toBeInTheDocument();
+    expect(screen.getByText(/active-defense bonuses/)).toBeInTheDocument();
+  });
+
+  test('an incoming wave shows a countdown, threat versus defense, and a way to defend', () => {
+    const store = setup();
+    const now = Date.now();
+    store.dispatch({
+      type: 'WAVE_SPAWNED',
+      payload: { wave: { id: 'w1', kind: 'physical', target: { id: 'lemonade_stand', col: 2, row: 1 }, strength: 6, spawnedAt: now, arrivesAt: now + 20000, raider: null, activeDefense: 0, seed: 1 } },
+    });
+    expect(screen.getByText(/INCOMING: Street raiders/)).toBeInTheDocument();
+    expect(screen.getByText('AT RISK')).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Brace \(\+1\.5\)/));
+    expect(store.getState().town.activeWave.activeDefense).toBe(1.5);
+  });
+
+  test('cyber waves open packet defense in the Raids tab', () => {
+    const store = setup();
+    const now = Date.now();
+    store.dispatch({
+      type: 'WAVE_SPAWNED',
+      payload: { wave: { id: 'w1', kind: 'cyber', target: { id: 'lemonade_stand', col: 2, row: 1 }, strength: 6, spawnedAt: now, arrivesAt: now + 20000, raider: null, activeDefense: 0, seed: 1 } },
+    });
+    fireEvent.click(screen.getByText('Defend now'));
+    expect(screen.getByText('Incoming cyber attack')).toBeInTheDocument();
+    expect(screen.getAllByText(/AI Rival \(Offline\)/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Territory map', () => {
+  test('keyboard moves the avatar and describes where it is', () => {
+    const store = setup();
+    const map = screen.getByRole('application');
+    fireEvent.keyDown(map, { key: 'ArrowRight' });
+    fireEvent.keyDown(map, { key: 'd' });
+    fireEvent.keyDown(map, { key: 's' });
+    expect(store.getState().town.avatar).toEqual({ col: 3, row: 2 });
+    expect(screen.getByText(/You are on/)).toBeInTheDocument();
+  });
+
+  test('placing a defense charges cash and unaffordable ones explain why', () => {
+    const store = setup();
+    fireEvent.click(screen.getByText(/Turret \(\$200\)/));
+    const map = screen.getByRole('application');
+    fireEvent.keyDown(map, { key: 'Enter' });
+    expect(store.getState().town.defenses).toHaveLength(0);
+    expect(screen.getAllByText(/costs \$200|beside the road|already built/).length).toBeGreaterThan(0);
   });
 });

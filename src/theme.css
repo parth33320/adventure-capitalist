@@ -36,3 +36,63 @@ h1, h2, h3, h4 { font-family: var(--font-sans); letter-spacing: .01em; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Mobile-first safety rules. Phones first (320px+). Nothing may widen the page.
+   --------------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; overflow-x: clip; }
+body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+img, canvas, svg, video { max-width: 100%; }
+
+/* Text may always wrap and shrink inside flex and grid parents. */
+h1, h2, h3, h4, h5, p, li, dt, dd, span, label, summary,
+.notice, .muted, .nudge, .hint, .msg, .err, .caption, .ok, .bad, .stats dd {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+button, .ui-btn, .ui-choice, .ui-tab { overflow-wrap: anywhere; word-break: break-word; white-space: normal; max-width: 100%; }
+.ui-btn > span, .ui-choice > code, .ui-choice > span { min-width: 0; }
+
+/* Code wraps inside its own box. If it ever must scroll, only the box scrolls. */
+pre, code, .code-block, .code-area, .line-code, .why-code, .b-call, .b-val {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+}
+pre, .code-block { overflow-x: auto; }
+.blank-input { max-width: 100%; box-sizing: border-box; }
+.code-area { max-width: 100%; }
+input, textarea, select { max-width: 100%; }
+
+/* Safe areas on notched phones. */
+.build-drawer, .command-sheet { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Touch targets: at least 44px on phones, tablets and any coarse pointer. */
+@media (max-width: 1099px), (pointer: coarse) {
+  .ui-btn, .ui-choice, .ui-tab, .ui-toggle, .ui-disclosure-head, .link-back,
+  .drawer-close, .manager-btn, .modal-close, .ui-stepper button, .town-controls .ui-choice {
+    min-height: 44px;
+  }
+  .ui-stepper button { min-width: 44px; }
+  .drawer-close, .modal-close { min-width: 44px; }
+  .ui-toggle { padding-right: 12px; }
+}
+
+/* Enhanced graphics: cosmetic, large screens only, never with reduced motion. */
+@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+  [data-graphics="enhanced"] body {
+    background-image:
+      radial-gradient(ellipse at 50% -10%, rgba(56,189,248,.14), transparent 60%),
+      linear-gradient(rgba(56,189,248,.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,.07) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
+  }
+  [data-graphics="enhanced"] .App { box-shadow: 0 0 0 1px rgba(56,189,248,.18), 0 18px 48px rgba(0,0,0,.65); }
+  [data-graphics="enhanced"] .ui-btn.is-ready { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 2px 0 rgba(0,0,0,.5), 0 0 12px rgba(56,189,248,.08); }
+  [data-graphics="enhanced"] .card, [data-graphics="enhanced"] .briefing, [data-graphics="enhanced"] .town-canvas {
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 4px 14px rgba(0,0,0,.4);
+  }
+}

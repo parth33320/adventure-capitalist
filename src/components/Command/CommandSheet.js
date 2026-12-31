@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { quarterOdds, rollQuarter, sharkTankDeal, borrow } from '../../engine/dice';
 import { applyEvent, debtTier } from '../../engine/events';
-import { createBots } from '../../engine/bots';
 import { mulberry32 } from '../../engine/rng';
 import {
   canRaid, resolveRaid, settleRaid, bracketOf, bountyFor, pickIncomingRaider, stakeFor, raidOdds,
@@ -10,11 +9,12 @@ import {
 import { RANKS, CHALLENGES, rankPerk } from '../../engine/career';
 import {
   borrowAction, repayAction, sharkDealAction, declineOfferAction, quarterRolledAction,
-  raidSettledAction, promoteAction,
+  raidSettledAction, promoteAction, waveDefendedAction,
 } from '../../redux/actions';
 import { estimateIncomePerSec } from '../../utils/game';
 import { getSecurityCoverage } from '../../redux/reducers/features';
 import { sfx } from '../../utils/audio';
+import { rivalSource } from '../../utils/rivals';
 import { Button, Icon, Badge, Stepper } from '../ui/ui';
 import { PacketGame } from './PacketGame';
 import { BOARDS } from './CareerBoards';
@@ -144,18 +144,17 @@ function Debt() {
   );
 }
 
-function Raids({ rivalsSeed }) {
+function Raids() {
   const dispatch = useDispatch();
   const now = useNow();
   const { balance, income, empire } = useEmpire();
+  const wave = useSelector(s => s.town.activeWave);
+  const [packetScore, setPacketScore] = useState(null);
   const power = Math.max(1, income);
   const [shields, setShields] = useState({});
   const [history, setHistory] = useState([]);
   const [message, setMessage] = useState('');
-  const rivals = useMemo(() => createBots(5, rivalsSeed).map((b, i) => {
-    const p = Math.max(1, power * Math.pow(2, (b.skill - 0.5) * 5));
-    return { id: b.id, name: `Rival ${i + 1}`, skill: b.skill, power: p, cash: Math.round(p * 300), idle: b.skill < 0.4 };
-  }), [rivalsSeed, Math.round(power)]); // eslint-disable-line
+  const rivals = useMemo(() => rivalSource.getRivals({ playerPower: power }), [Math.round(power)]); // eslint-disable-line
   const myBracket = bracketOf(power);
 
   const raid = rival => {
@@ -206,11 +205,19 @@ function Raids({ rivalsSeed }) {
     <div>
       <h3>Raids</h3>
       <p className="muted">Only active empires in your power bracket can be raided. Failed raiders forfeit a stake. Serial raiders earn a bounty.</p>
+      <p className="rival-note"><Icon name="hint" size={12} /> <span>Rivals are <strong>{rivalSource.label}</strong>: simulated on this device. Real online players can plug in later through the rival source adapter.</span></p>
       <dl className="stats mono">
         <dt>Your power</dt><dd>{power.toFixed(1)} (bracket {myBracket})</dd>
         <dt>Recovery shield</dt>
         <dd><Icon name={shieldMins ? 'lock' : 'cross'} size={12} /> {shieldMins ? `${shieldMins} min left` : 'None'}</dd>
       </dl>
+      {wave && wave.kind !== 'physical' && (
+        <div className="card danger"><h4>Incoming {wave.kind === 'cyber' ? 'cyber attack' : 'rival raid'}</h4>
+          {packetScore === null
+            ? <PacketGame onDone={s => { setPacketScore(s); dispatch(waveDefendedAction(Math.round(s * 5 * 100) / 100)); }} />
+            : <p className="ok"><Icon name="check" size={14} /> Defense recorded: +{(packetScore * 5).toFixed(1)} rating for this wave.</p>}
+        </div>
+      )}
       {empire.pendingRaid && (
         <div className="card danger"><h4>Incoming raid</h4><PacketGame onDone={defend} /></div>
       )}
@@ -227,6 +234,7 @@ function Raids({ rivalsSeed }) {
               <div>
                 <strong>{r.name}</strong>
                 <span className="mono muted"> power {r.power.toFixed(1)}, bracket {bracketOf(r.power)}</span>
+                <span className="rival-tag mono">{r.label}</span>
                 <div className="mono muted">
                   {r.idle ? 'IDLE' : 'ACTIVE'}{shielded ? ', SHIELDED' : ''}
                   {check.ok ? `, stake $${check.stake}, win chance ${(raidOdds(power, r.power, r.skill * 0.4) * 100).toFixed(0)}%` : ''}
@@ -277,10 +285,9 @@ function Career() {
   );
 }
 
-export function CommandSheet({ onClose, withDrawer }) {
+export function CommandSheet({ onClose, withDrawer, initialTab = 'quarter' }) {
   const pendingRaid = useSelector(s => s.empire.pendingRaid);
-  const [tab, setTab] = useState('quarter');
-  const rivalsSeed = useMemo(() => 42, []);
+  const [tab, setTab] = useState(initialTab);
   useEffect(() => { if (pendingRaid) setTab('raids'); }, [pendingRaid]);
   const tabs = [['quarter', 'Quarter'], ['debt', 'Debt'], ['raids', 'Raids'], ['career', 'Career']];
 
@@ -299,7 +306,7 @@ export function CommandSheet({ onClose, withDrawer }) {
       <div className="drawer-body">
         {tab === 'quarter' && <Quarter gotoRaids={() => setTab('raids')} />}
         {tab === 'debt' && <Debt />}
-        {tab === 'raids' && <Raids rivalsSeed={rivalsSeed} />}
+        {tab === 'raids' && <Raids />}
         {tab === 'career' && <Career />}
       </div>
     </aside>

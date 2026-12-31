@@ -166,6 +166,25 @@ export const BRIEFINGS = {
     ],
   },
 
+  automation_timer: {
+    prompt: 'Return how many whole cycles a business finished since it last ran. Measure elapsed time safely: never negative, and never more than one hour.',
+    context: 'A manager runs your business on a timer while you are away. A safe timer cannot be fooled by a clock set backwards or a giant time jump, so mounting this slice is what lets you hire managers.',
+    glossary: [
+      T('lastRun', 'The time, in milliseconds, when the business last finished a cycle.'),
+      T('now', 'The current time in milliseconds.'),
+      T('intervalMs', 'How long one cycle takes, in milliseconds. It can be zero by mistake.'),
+      T('elapsed', 'Already worked out for you: time since lastRun, never below zero and never above maxMs.'),
+      T('maxMs', 'Already worked out for you: the most time ever counted, one hour in milliseconds.'),
+      T('cycle', 'One full run of the business. Only completed cycles pay out.'),
+      T('speedhack', 'Cheating by changing the computer clock so more time seems to pass.'),
+    ],
+    examples: [
+      E('Three full cycles', 'automationCycles(0, 10000, 3000)', '3', '4', '10 seconds holds three whole 3-second cycles. The leftover second does not count.'),
+      E('Backwards clock', 'automationCycles(5000, 1000, 3000)', '0', '-2', 'Time that runs backwards must count as nothing, never as negative cycles.'),
+      E('Huge time jump', 'automationCycles(0, 99999999, 1000)', '3600', '99999', 'One hour is the limit, so a clock jump cannot pay out days of cycles.'),
+      E('Zero interval', 'automationCycles(0, 1000, 0)', '0', 'Infinity', 'Dividing by zero would pay out forever. Return 0 instead.'),
+    ],
+  },
   static_path_safe: {
     prompt: 'Return true only for paths that start with a slash and never contain a parent-folder jump (two dots in a row).',
     context: 'Your server serves files from a public folder; a path like /../secret could expose private files.',
