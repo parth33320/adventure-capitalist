@@ -1,4 +1,4 @@
-import { combineReducers } from "redux";
+import { combineReducers } from "../store";
 import balance from "./balance";
 import businesses from "./businesses";
 import managers from "./managers";
@@ -21,6 +21,8 @@ const combined = combineReducers({ balance, businesses, managers, awayEarning, f
 //  - a defense must be a legal placement, and is charged the real cost (or a mastery slot)
 //  - reclaiming a store charges the real bail
 export default function rootReducer(state, action) {
+  // Async persistence backends restore a whole save at once.
+  if (action.type === 'HYDRATE') return combined(action.payload, { type: '@@HYDRATE' });
   if (state) {
     if (action.type === HIRE_MANAGER) {
       const manager = state.managers[action.payload.manager.id];

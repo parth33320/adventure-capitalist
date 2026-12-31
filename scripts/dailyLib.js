@@ -68,7 +68,10 @@ function validateLevelOne(card, need) {
     'optionNotes: exactly one note starts with GREEN and the others with RED');
   if (!options.length || !/\{/.test(template)) return;
   // Exactly the GREEN option must pass the tests, and every other option must fail.
-  const passing = options.filter(o => runTests(template.replace('____', () => o), card.entry, card.tests).ok);
+  const filled = o => template.replace('____', () => o);
+  need(options.every(o => sourceIsSafe(filled(o))), 'every Level 1 option must pass the safety scan');
+  if (!options.every(o => sourceIsSafe(filled(o)))) return; // never run unsafe code
+  const passing = options.filter(o => runTests(filled(o), card.entry, card.tests).ok);
   need(passing.length === 1, 'exactly one Level 1 option may pass the tests (found ' + passing.length + ')');
   if (passing.length === 1) {
     need(/^GREEN/.test(on[passing[0]] || ''), 'the option that passes must be the one whose note starts with GREEN');
@@ -115,11 +118,15 @@ function validateCard(card) {
   const dump = JSON.stringify(card);
   need(!SENSITIVE.test(dump), 'card contains something that looks like a key, email or phone number');
   if (!errors.length) {
-    need(sourceIsSafe(card.solution), 'solution uses blocked APIs');
-    const r = runTests(card.solution, card.entry, card.tests);
-    need(r.ok, `reference solution fails its own tests: ${r.error || (r.failures || []).join(', ')}`);
-    const red = runTests('function ' + card.entry + '(){return undefined}', card.entry, card.tests);
-    need(!red.ok, 'tests must fail (Red) against an empty implementation');
+    const safe = sourceIsSafe(card.solution);
+    need(safe, 'solution uses blocked APIs');
+    // Never execute a solution that failed the safety scan.
+    if (safe) {
+      const r = runTests(card.solution, card.entry, card.tests);
+      need(r.ok, `reference solution fails its own tests: ${r.error || (r.failures || []).join(', ')}`);
+      const red = runTests('function ' + card.entry + '(){return undefined}', card.entry, card.tests);
+      need(!red.ok, 'tests must fail (Red) against an empty implementation');
+    }
   }
   return { ok: errors.length === 0, errors };
 }

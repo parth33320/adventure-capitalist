@@ -1,12 +1,15 @@
-import { getCloseTime } from '../localStorage';
 import { millisecondsToStr } from './time';
-import { getMultiplier } from '../redux/reducers/features';
+import { getMultiplier } from '../state/reducers/features';
 
-export const processBackgroundCalculating = state => {
+// closeTime: when the player last left (ms). Defaults to now, which earns nothing extra.
+export const processBackgroundCalculating = (state, closeTime) => {
 
   let earning = 0;
   const now = (new Date()).getTime();
-  const closeTime = getCloseTime() || now;
+  closeTime = closeTime || now;
+  // Older or partial saves may lack slices. The reducer fills the rest in afterwards.
+  state.businesses = state.businesses || {};
+  state.balance = state.balance || { amount: 0 };
 
   Object.values(state.businesses).forEach(item => {
     // auto running businesses

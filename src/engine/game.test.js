@@ -1,15 +1,15 @@
-import { createStore } from 'redux';
-import rootReducer from '../redux/reducers';
+import { createStore } from '../state/store';
+import rootReducer from '../state/reducers';
 import managersData from '../data/managers';
 import {
   hireManager, increaseBalance, mountFeature, upgradeMastery, tuneFeature, placeDefenseAction,
   setPausedAction, reclaimStoreAction, waveResolvedAction,
-} from '../redux/actions';
+} from '../state/actions';
 import { canHireManager, requiredSlice, hasAutomation } from './automation';
 import {
   effectWithMastery, masteryMult, nextMastery, totalSlots, hardenedCount, describeEffect, TUNE_MAX,
 } from './mastery';
-import { getMultiplier, getMastery } from '../redux/reducers/features';
+import { getMultiplier, getMastery } from '../state/reducers/features';
 import { MAX_INCOME_MULTIPLIER } from './director';
 import {
   canSpawn, planWave, resolveWave, ratingFor, applyContest, storeFactor, expireContested, reclaimCost,
@@ -21,8 +21,8 @@ import {
 } from './territory';
 import { createOfflineRivalSource, isRivalSource, OFFLINE_LABEL } from './rivalSource';
 import { raidAppetite } from './bots';
-import { stepWaves } from '../redux/waveStep';
-import { selectLayout } from '../redux/selectors';
+import { stepWaves } from '../state/waveStep';
+import { selectLayout } from '../state/selectors';
 import { rivalSource } from '../utils/rivals';
 import { BLUEPRINTS } from './blueprints';
 
