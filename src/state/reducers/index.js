@@ -7,6 +7,7 @@ import features from "./features";
 import learning from "./learning";
 import empire from "./empire";
 import town from "./town";
+import raids from "./raids";
 import { HIRE_MANAGER, TOWN_PLACE_DEFENSE, STORE_RECLAIMED, EQUIP_GEAR } from "../actionTypes";
 import { canHireManager } from "../../engine/automation";
 import { validatePlacement, DEFENSE_KINDS } from "../../engine/territory";
@@ -16,7 +17,7 @@ import { hardenedCount } from "../../engine/mastery";
 import { estimateIncomePerSec } from "../../utils/game";
 import { selectLayout, selectSlotsFree } from "../selectors";
 
-const combined = combineReducers({ balance, businesses, managers, awayEarning, features, learning, empire, town });
+const combined = combineReducers({ balance, businesses, managers, awayEarning, features, learning, empire, town, raids });
 
 // Rules that need more than one slice of state live here, so no UI can bypass them:
 //  - a manager needs cash AND its automation slice mounted, and is charged the real price

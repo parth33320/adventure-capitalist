@@ -116,4 +116,5 @@ export interface EmpireState {
   learning: { memory: TrainingMemory; proof: ProofState; crateDay: string | null };
   empire: EmpireSlice;
   town: TownState;
+  raids: { rivalShields: Record<string, number>; history: { at: number; success: boolean; rivalId: string }[] };
 }

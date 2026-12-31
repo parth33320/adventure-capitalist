@@ -497,18 +497,18 @@ describe('rival source adapter', () => {
     const src = createOfflineRivalSource({ seed: 1, count: 4 });
     expect(isRivalSource(src)).toBe(true);
     expect(src.online).toBe(false);
-    const rivals = src.getRivals({ playerPower: 10 });
+    const rivals = src.listRivals({ playerPower: 10, now: 1000 });
     expect(rivals).toHaveLength(4);
     rivals.forEach(r => { expect(r.label).toBe('AI Rival (Offline)'); expect(r.source).toBe('offline'); expect(r.power).toBeGreaterThanOrEqual(1); });
-    expect(src.getRivals({ playerPower: 10 })).toEqual(rivals);
+    expect(src.listRivals({ playerPower: 10, now: 1000 })).toEqual(rivals);
   });
 
   test('a custom online source only needs the same methods', () => {
-    const online = { kind: 'online', label: 'Online', online: true, getRivals: () => [], submitRaid: () => Promise.resolve({ accepted: true, online: true }) };
+    const online = { kind: 'online', label: 'Online', online: true, getStatus: () => ({}), listRivals: () => [], requestRaid: () => ({ ok: false, reason: 'x' }), reportDefense: () => Promise.resolve({ accepted: true, online: true }), subscribeIncoming: () => () => {} };
     expect(isRivalSource(online)).toBe(true);
     expect(isRivalSource({})).toBe(false);
     expect(isRivalSource(null)).toBe(false);
-    return expect(createOfflineRivalSource().submitRaid({})).resolves.toEqual({ accepted: true, online: false });
+    return expect(createOfflineRivalSource().reportDefense({ kind: 'defense', rivalId: 'bot-1', success: false, at: 1, playerDelta: 0 })).resolves.toEqual({ accepted: true, online: false });
   });
 });
 

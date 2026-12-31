@@ -18,7 +18,12 @@ export function useWaveLoop() {
       });
       actions.forEach(a => {
         dispatch(a);
-        if (a.type === WAVE_SPAWNED) sfx.raid();
+        if (a.type === WAVE_SPAWNED) {
+          sfx.raid();
+          const w = a.payload.wave;
+          // Offline bots announce their raids through the rival source, the same path an online source would use.
+          if (w.raider) rivalSource.announceIncoming({ rivalId: w.raider.id, name: w.raider.name, label: w.raider.label, kind: w.kind, at: w.spawnedAt });
+        }
         if (a.type === WAVE_RESOLVED) sfx[a.payload.outcome.kind === 'breached' ? 'fail' : 'pass']();
       });
     };

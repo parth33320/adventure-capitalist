@@ -37,7 +37,7 @@ describe('the store', () => {
   it('the Empire reducer starts from a complete state and normalizes partial saves', () => {
     const store = createStore<EmpireState>(rootReducer as never);
     const s = store.getState();
-    expect(Object.keys(s).sort()).toEqual(['awayEarning', 'balance', 'businesses', 'empire', 'features', 'learning', 'managers', 'town']);
+    expect(Object.keys(s).sort()).toEqual(['awayEarning', 'balance', 'businesses', 'empire', 'features', 'learning', 'managers', 'raids', 'town']);
     expect(Object.keys(s.businesses)).toHaveLength(10);
     store.dispatch({ type: 'HYDRATE', payload: { balance: { amount: 42 } } });
     expect(store.getState().balance.amount).toBe(42);

@@ -23,3 +23,7 @@ export function saveGraphics(value) {
 // Enhanced only draws on wide screens and never with reduced motion.
 export const enhancedActive = pref =>
   pref === 'enhanced' && matches('(min-width: 1100px)') && !matches('(prefers-reduced-motion: reduce)');
+
+// Phaser renderer. Lite, phones and reduced motion use Canvas: no software WebGL artifacts, less battery,
+// and no mobile WebGL context loss. Only desktop Enhanced uses WebGL (AUTO, with a Canvas fallback).
+export const rendererFor = pref => (enhancedActive(pref) ? 'auto' : 'canvas');

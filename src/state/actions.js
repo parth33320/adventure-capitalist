@@ -67,8 +67,9 @@ export const declineOfferAction = () => ({ type: DECLINE_OFFER });
 export const quarterRolledAction = ({ message, cashDelta = 0, offer = null, raid = false, eventId }) => ({
   type: QUARTER_ROLLED, payload: { message, cashDelta, offer, raid, eventId, at: Date.now() }
 });
-export const raidSettledAction = ({ playerDelta, shieldUntil = 0, message }) => ({
-  type: RAID_SETTLED, payload: { playerDelta, shieldUntil, message }
+// kind 'raid' with a rivalId also records the raid in the ledger (shields and bounty history).
+export const raidSettledAction = ({ playerDelta, shieldUntil = 0, message, kind = 'defense', rivalId = '', success = false, at = 0, rivalShieldUntil = 0 }) => ({
+  type: RAID_SETTLED, payload: { playerDelta, shieldUntil, message, kind, rivalId, success, at, rivalShieldUntil }
 });
 export const promoteAction = rank => ({ type: PROMOTE, payload: { rank } });
 

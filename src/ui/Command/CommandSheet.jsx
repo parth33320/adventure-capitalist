@@ -4,7 +4,7 @@ import { quarterOdds, rollQuarter, sharkTankDeal, borrow } from '../../engine/di
 import { applyEvent, debtTier } from '../../engine/events';
 import { mulberry32 } from '../../engine/rng';
 import {
-  canRaid, resolveRaid, settleRaid, bracketOf, bountyFor, pickIncomingRaider, stakeFor, raidOdds,
+  resolveRaid, settleRaid, bracketOf, pickIncomingRaider, stakeFor, raidOdds,
 } from '../../engine/raids';
 import { RANKS, CHALLENGES, rankPerk } from '../../engine/career';
 import {
@@ -16,7 +16,7 @@ import { getSecurityCoverage } from '../../state/reducers/features';
 import { sfx } from '../../utils/audio';
 import { rivalSource } from '../../utils/rivals';
 import { Button, Icon, Badge, Stepper } from '../kit/ui';
-import { PacketGame } from './PacketGame';
+import { PacketDefense } from './PacketDefense';
 import { BOARDS } from './CareerBoards';
 import '../BuildDrawer/Briefing.css';
 import './CommandSheet.css';
@@ -149,41 +149,36 @@ function Raids() {
   const now = useNow();
   const { balance, income, empire } = useEmpire();
   const wave = useSelector(s => s.town.activeWave);
+  const ledger = useSelector(s => s.raids);
   const [packetScore, setPacketScore] = useState(null);
   const power = Math.max(1, income);
-  const [shields, setShields] = useState({});
-  const [history, setHistory] = useState([]);
   const [message, setMessage] = useState('');
-  const rivals = useMemo(() => rivalSource.getRivals({ playerPower: power }), [Math.round(power)]); // eslint-disable-line
+  const graphics = typeof document !== 'undefined' ? document.documentElement.getAttribute('data-graphics') || 'lite' : 'lite';
+  const rivals = useMemo(() => rivalSource.listRivals({ playerPower: power, now }), [Math.round(power), Math.floor(now / 60000)]); // eslint-disable-line
   const myBracket = bracketOf(power);
-
+  const ticketFor = rival => rivalSource.requestRaid({ rivalId: rival.id, player: { power, cash: balance }, now, ledger });
+  // Quick raid: an instant roll under the same raids.js rules as a skirmish. The ledger keeps shields and bounties.
   const raid = rival => {
-    const check = canRaid({
-      attacker: { power, cash: balance },
-      defender: { power: rival.power, lastActive: rival.idle ? now - 20 * 60 * 1000 : now - 1000, shieldUntil: shields[rival.id] || 0 },
-      now,
-    });
-    if (!check.ok) { setMessage(check.reason); return; }
+    const ticket = ticketFor(rival);
+    if (!ticket.ok) { setMessage(ticket.reason); return; }
     const rng = mulberry32(Date.now());
     const { success } = resolveRaid({ attackerPower: power, defenderPower: rival.power, defense: rival.skill * 0.4, rng });
-    const bounty = bountyFor(history, now);
-    const s = settleRaid({ success, stake: check.stake, defenderCash: rival.cash, now, bountyOnAttacker: bounty });
-    setHistory([...history, { at: now, success }]);
-    if (success) setShields({ ...shields, [rival.id]: s.defenderShieldUntil });
+    const s = settleRaid({ success, stake: ticket.stake, defenderCash: rival.cash, now, bountyOnAttacker: ticket.bounty });
+    const playerDelta = success ? s.attackerDelta : s.attackerDelta - s.bountyPaid;
     dispatch(raidSettledAction({
-      playerDelta: s.attackerDelta,
-      message: success ? `Raid on ${rival.name} succeeded: +$${s.attackerDelta.toLocaleString()}.` : `Raid on ${rival.name} failed. You forfeit your $${check.stake.toLocaleString()} stake.`,
+      playerDelta, kind: 'raid', rivalId: rival.id, success, at: now, rivalShieldUntil: success ? s.defenderShieldUntil : 0,
+      message: success
+        ? `Raid on ${rival.name} succeeded: +$${s.attackerDelta.toLocaleString()}. They are shielded for 15 minutes.`
+        : `Raid on ${rival.name} failed. You forfeit your $${ticket.stake.toLocaleString()} stake${s.bountyPaid ? ` and a $${s.bountyPaid.toLocaleString()} serial-raider bounty` : ''}.`,
     }));
+    rivalSource.reportDefense({ kind: 'raid', rivalId: rival.id, success, at: now, playerDelta });
     sfx[success ? 'pass' : 'fail']();
   };
-
+  const raider = useMemo(() => pickIncomingRaider({
+    rivals: rivals.filter(r => !r.idle), player: { power, shieldUntil: empire.shieldUntil }, now, rng: mulberry32(Math.floor(now / 60000) + 5),
+  }), [rivals, empire.shieldUntil]); // eslint-disable-line
   const defend = defense => {
     const rng = mulberry32(Date.now() + 5);
-    const raider = pickIncomingRaider({
-      rivals: rivals.filter(r => !r.idle),
-      player: { power, shieldUntil: empire.shieldUntil },
-      now, rng,
-    });
     if (!raider) {
       dispatch(raidSettledAction({ playerDelta: 0, message: 'No rival in your power bracket could reach you. The raid fizzles.' }));
       return;
@@ -197,15 +192,16 @@ function Raids() {
         ? `${raider.name} breached you for $${(-s.defenderDelta).toLocaleString()}. A recovery shield protects you for 15 minutes.`
         : `You repelled ${raider.name} and kept their $${s.defenderDelta.toLocaleString()} stake.`,
     }));
+    rivalSource.reportDefense({ kind: 'defense', rivalId: raider.id, success: !success, at: now, playerDelta: s.defenderDelta });
     sfx[success ? 'fail' : 'pass']();
   };
-
   const shieldMins = Math.max(0, Math.ceil((empire.shieldUntil - now) / 60000));
+  const waveRaider = wave && wave.raider ? wave.raider.power : power * 1.2;
   return (
     <div>
       <h3>Raids</h3>
-      <p className="muted">Only active empires in your power bracket can be raided. Failed raiders forfeit a stake. Serial raiders earn a bounty.</p>
-      <p className="rival-note"><Icon name="hint" size={12} /> <span>Rivals are <strong>{rivalSource.label}</strong>: simulated on this device. Real online players can plug in later through the rival source adapter.</span></p>
+      <p className="muted">Only active empires in your power bracket can be raided. Failed raiders forfeit a stake. Serial raiders pay a bounty. For a full lane battle, open Skirmish.</p>
+      <p className="rival-note"><Icon name="hint" size={12} /> <span>Rivals are <strong>{rivalSource.label}</strong>: {rivalSource.getStatus().detail}</span></p>
       <dl className="stats mono">
         <dt>Your power</dt><dd>{power.toFixed(1)} (bracket {myBracket})</dd>
         <dt>Recovery shield</dt>
@@ -213,34 +209,32 @@ function Raids() {
       </dl>
       {wave && wave.kind !== 'physical' && (
         <div className="card danger"><h4>Incoming {wave.kind === 'cyber' ? 'cyber attack' : 'rival raid'}</h4>
-          {packetScore === null
-            ? <PacketGame onDone={s => { setPacketScore(s); dispatch(waveDefendedAction(Math.round(s * 5 * 100) / 100)); }} />
-            : <p className="ok"><Icon name="check" size={14} /> Defense recorded: +{(packetScore * 5).toFixed(1)} rating for this wave.</p>}
+          <PacketDefense graphics={graphics} attackerPower={waveRaider} defenderPower={power}
+            onDone={s => { setPacketScore(s); dispatch(waveDefendedAction(Math.round(s * 5 * 100) / 100)); }} />
+          {packetScore !== null && <p className="ok"><Icon name="check" size={14} /> Defense recorded: +{(packetScore * 5).toFixed(1)} rating for this wave.</p>}
         </div>
       )}
       {empire.pendingRaid && (
-        <div className="card danger"><h4>Incoming raid</h4><PacketGame onDone={defend} /></div>
+        <div className="card danger"><h4>Incoming raid</h4>
+          <PacketDefense graphics={graphics} attackerPower={raider ? raider.power : power} defenderPower={power} onDone={defend} />
+        </div>
       )}
       <ul className="rivals">
         {rivals.map(r => {
-          const shielded = (shields[r.id] || 0) > now;
-          const check = canRaid({
-            attacker: { power, cash: balance },
-            defender: { power: r.power, lastActive: r.idle ? now - 20 * 60 * 1000 : now - 1000, shieldUntil: shields[r.id] || 0 },
-            now,
-          });
+          const shielded = (ledger.rivalShields[r.id] || 0) > now;
+          const ticket = ticketFor(r);
           return (
             <li key={r.id}>
               <div>
                 <strong>{r.name}</strong>
-                <span className="mono muted"> power {r.power.toFixed(1)}, bracket {bracketOf(r.power)}</span>
+                <span className="mono muted"> power {r.power.toFixed(1)}, bracket {r.bracket}</span>
                 <span className="rival-tag mono">{r.label}</span>
                 <div className="mono muted">
                   {r.idle ? 'IDLE' : 'ACTIVE'}{shielded ? ', SHIELDED' : ''}
-                  {check.ok ? `, stake $${check.stake}, win chance ${(raidOdds(power, r.power, r.skill * 0.4) * 100).toFixed(0)}%` : ''}
+                  {ticket.ok ? `, stake $${ticket.stake}, win chance ${(raidOdds(power, r.power, r.skill * 0.4) * 100).toFixed(0)}%` : ''}
                 </div>
               </div>
-              <Button locked={!check.ok} reason={check.reason} onBlocked={setMessage} onClick={() => raid(r)}>Raid</Button>
+              <Button locked={!ticket.ok} reason={ticket.ok ? '' : ticket.reason} onBlocked={setMessage} onClick={() => raid(r)}>Raid</Button>
             </li>
           );
         })}

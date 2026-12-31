@@ -474,3 +474,103 @@ describe('Town panel', () => {
     fireEvent.keyDown(map, { key: '-' });
   });
 });
+
+describe('Skirmish sheet', () => {
+  const openSkirmish = (cash = 1000) => {
+    const store = setup();
+    if (cash) act(() => { store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: cash } }); });
+    const nav = screen.getByRole('navigation', { name: 'Game menu' });
+    fireEvent.click(within(nav).getByText('Skirmish'));
+    return store;
+  };
+  const sheet = () => screen.getByRole('dialog', { name: 'Skirmish' });
+
+  test('the Skirmish tab opens its own sheet, labels rivals honestly and explains the rules', () => {
+    openSkirmish();
+    expect(screen.queryByRole('dialog', { name: 'Command sheet' })).toBeNull();
+    const s = sheet();
+    expect(within(s).getAllByText('AI Rival (Offline)').length).toBeGreaterThan(1);
+    expect(within(s).getByText(/plus or minus one/)).toBeInTheDocument();
+    expect(within(s).getByText(/15 minute recovery shield/)).toBeInTheDocument();
+    // Tech gates are the same as the engine: turrets need a turret in town.
+    expect(within(s).getByText(/Place a turret in your town/)).toBeInTheDocument();
+  });
+
+  test('idle rivals stay locked and say why', () => {
+    openSkirmish();
+    const s = sheet();
+    const idleRow = within(s).getAllByText(/^IDLE/)[0].closest('li');
+    fireEvent.click(within(idleRow).getByText('Start skirmish'));
+    expect(within(s).getByText(/idle or offline/)).toBeInTheDocument();
+  });
+
+  const startActive = () => {
+    const s = sheet();
+    const row = within(s).getAllByText(/^ACTIVE/)[0].closest('li');
+    fireEvent.click(within(row).getByText('Start skirmish'));
+  };
+
+  test('a battle spends energy on deploys and a retreat forfeits the stake into the ledger', () => {
+    const store = openSkirmish(1000);
+    startActive();
+    const s = sheet();
+    expect(within(s).getByText('Energy 5 / 10')).toBeInTheDocument();
+    fireEvent.click(within(s).getByText(/^ Guard$|Guard/, { selector: '.sk-card-name' }));
+    fireEvent.click(within(s).getByText(/Deploy Left/));
+    expect(within(s).getByText('Guard deployed in the left lane.')).toBeInTheDocument();
+    expect(within(s).getByText('Energy 3 / 10')).toBeInTheDocument();
+    fireEvent.click(within(s).getByText('Retreat'));
+    fireEvent.click(within(s).getByText('Retreat and forfeit'));
+    const summary = within(s).getByRole('region', { name: 'Skirmish summary' });
+    expect(within(summary).getByText(/Retreated against/)).toBeInTheDocument();
+    // Stake forfeited and the net cash change.
+    expect(within(summary).getAllByText('-$100')).toHaveLength(2);
+    expect(store.getState().balance.amount).toBe(900);
+    expect(store.getState().raids.history).toHaveLength(1);
+    expect(store.getState().raids.history[0].success).toBe(false);
+  });
+
+  test('keyboard hotkeys pick a card and deploy it', () => {
+    openSkirmish(1000);
+    startActive();
+    const s = sheet();
+    fireEvent.keyDown(s, { key: '1' });
+    fireEvent.keyDown(s, { key: 'w' });
+    expect(within(s).getByText('Guard deployed in the mid lane.')).toBeInTheDocument();
+  });
+
+  test('leaving mid-battle through another sheet counts as a retreat', () => {
+    const store = openSkirmish(1000);
+    startActive();
+    const nav = screen.getByRole('navigation', { name: 'Game menu' });
+    fireEvent.click(within(nav).getByText('Command'));
+    expect(screen.queryByRole('dialog', { name: 'Skirmish' })).toBeNull();
+    expect(store.getState().raids.history).toHaveLength(1);
+    expect(store.getState().balance.amount).toBe(900);
+  });
+});
+
+describe('Packet defense', () => {
+  test('bracing during a cyber wave shows the outcome and the odds shift, and records the wave bonus', () => {
+    const store = setup();
+    const now = Date.now();
+    act(() => { store.dispatch({
+      type: 'WAVE_SPAWNED',
+      payload: { wave: { id: 'w1', kind: 'cyber', target: { id: 'lemonade_stand', col: 2, row: 1 }, strength: 6, spawnedAt: now, arrivesAt: now + 20000, raider: null, activeDefense: 0, seed: 1 } },
+    }); });
+    fireEvent.click(screen.getByText('Defend now'));
+    fireEvent.click(screen.getByText(/Brace for impact/));
+    const result = screen.getByRole('region', { name: 'Packet defense result' });
+    expect(within(result).getByText('Braced for impact')).toBeInTheDocument();
+    expect(within(result).getByText('Raider breach odds')).toBeInTheDocument();
+    expect(within(result).getByText('25%')).toBeInTheDocument();
+    expect(screen.getByText(/Defense recorded: \+1\.3 rating/)).toBeInTheDocument();
+    expect(store.getState().town.activeWave.activeDefense).toBe(1.25);
+  });
+
+  test('the field only listens to keys while focused, so the build drawer still types', () => {
+    setup();
+    fireEvent.click(screen.getByText('Build'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+  });
+});

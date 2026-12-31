@@ -109,3 +109,16 @@ describe('mobile CSS guards', () => {
     });
   });
 });
+
+describe('renderer choice', () => {
+  test('Lite and phones use Canvas, only desktop Enhanced uses WebGL', async () => {
+    const { rendererFor } = await import('../utils/graphics');
+    mockMedia({ '(min-width: 1100px)': true });
+    expect(rendererFor('lite')).toBe('canvas');
+    expect(rendererFor('enhanced')).toBe('auto');
+    mockMedia({});
+    expect(rendererFor('enhanced')).toBe('canvas');
+    mockMedia({ '(min-width: 1100px)': true, '(prefers-reduced-motion: reduce)': true });
+    expect(rendererFor('enhanced')).toBe('canvas');
+  });
+});

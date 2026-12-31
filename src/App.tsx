@@ -8,6 +8,7 @@ import { BuildDrawer } from './ui/BuildDrawer/BuildDrawer';
 import { Button, Icon } from './ui/kit/ui';
 import { SettingsPanel } from './ui/Settings/SettingsPanel';
 import { CommandSheet } from './ui/Command/CommandSheet';
+import { SkirmishSheet } from './ui/Skirmish/SkirmishSheet';
 import { TownPanel } from './ui/Town/TownPanel';
 import { ThreatBanner } from './ui/Command/ThreatBanner';
 import { useWaveLoop } from './ui/Command/useWaveLoop';
@@ -61,6 +62,7 @@ function App() {
   const [guideModalShow, setGuideModalShow] = useState(false);
   const [drawer, setDrawer] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [commandOpen, setCommandOpen] = useState(false);
+  const [skirmishOpen, setSkirmishOpen] = useState(false);
   const [commandTab, setCommandTab] = useState('quarter');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audio, setAudio] = useState(getAudioSettings());
@@ -71,18 +73,27 @@ function App() {
   // Opening an overlay on a narrow screen closes the others, so nothing is pushed off-screen.
   const openBuild = (id?: string | null) => {
     setDrawer({ open: true, id: id || null });
-    if (!wide) setCommandOpen(false);
+    if (!wide) { setCommandOpen(false); setSkirmishOpen(false); }
     setSettingsOpen(false);
   };
   const openCommand = (tab?: string) => {
     if (tab) setCommandTab(tab);
     setCommandOpen(true);
+    setSkirmishOpen(false);
+    if (!wide) setDrawer({ open: false, id: null });
+    setSettingsOpen(false);
+  };
+  // Command and Skirmish share one slot, so only one of them is open at a time.
+  const openSkirmish = () => {
+    setSkirmishOpen(true);
+    setCommandOpen(false);
     if (!wide) setDrawer({ open: false, id: null });
     setSettingsOpen(false);
   };
   const goTown = () => {
     setDrawer({ open: false, id: null });
     setCommandOpen(false);
+    setSkirmishOpen(false);
     setSettingsOpen(false);
     const el = document.getElementById('territory-map');
     if (el && el.scrollIntoView) el.scrollIntoView();
@@ -137,7 +148,7 @@ function App() {
           <div className="side-brand">EMPIRE.TDD</div>
           <Button variant="accent" onClick={goTown}><Icon name="shield" /> Town</Button>
           <Button variant="accent" onClick={() => openBuild(null)}><Icon name="build" /> Build</Button>
-          <Button variant="accent" onClick={() => openCommand('raids')}><Icon name="alert" /> Skirmish</Button>
+          <Button variant="accent" aria-expanded={skirmishOpen} onClick={openSkirmish}><Icon name="alert" /> Skirmish</Button>
           <Button variant="accent" onClick={() => openCommand('quarter')}><Icon name="flask" /> Command</Button>
           <Button variant="accent" className="nav-sound" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}>
             <Icon name={audio.muted ? 'mute' : 'speaker'} /> Sound
@@ -185,6 +196,9 @@ function App() {
       {guideModalShow && <GuideModal onClose={() => setGuideModalShow(false)} />}
       {commandOpen && (
         <CommandSheet key={commandTab} initialTab={commandTab} withDrawer={drawer.open} onClose={() => setCommandOpen(false)} />
+      )}
+      {skirmishOpen && (
+        <SkirmishSheet withDrawer={drawer.open} graphics={graphics} onClose={() => setSkirmishOpen(false)} />
       )}
       {drawer.open && (
         <BuildDrawer key={drawer.id || 'list'} initialId={drawer.id} onClose={() => setDrawer({ open: false, id: null })} />

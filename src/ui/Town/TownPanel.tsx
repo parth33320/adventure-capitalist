@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from '../../state/StoreProvider';
 import { zoneFor, nextZone, threatLevel, DEFENSE_KINDS } from '../../engine/territory';
 import { totalSlots, hardenedCount } from '../../engine/mastery';
@@ -9,12 +9,14 @@ import { selectLayout } from '../../state/selectors';
 import { estimateIncomePerSec } from '../../utils/game';
 import { townMove, placeDefenseAction, reclaimStoreAction, equipGearAction } from '../../state/actions';
 import { Button, Badge, ChoiceGroup, Toggle, Icon } from '../kit/ui';
-import { enhancedActive } from '../../utils/graphics';
+import { enhancedActive, rendererFor } from '../../utils/graphics';
 import { useNow } from '../../utils/useNow';
-import { EventBus, type TownFrame } from '../../game/EventBus';
+import { EventBus, type TownFrame, type TownEvents } from '../../game/EventBus';
 import { PhaserGame } from '../../game/PhaserGame';
 import { planTown, resolveTap, money, gearLabel } from '../../game/townPlan';
-import { ZOOM_MAX, ZOOM_MIN } from '../../game/geometry';
+import { ZOOM_MAX, ZOOM_MIN, canvasHeight, layoutMode } from '../../game/geometry';
+
+const townHeight = (w: number) => canvasHeight(layoutMode(w), w);
 import '../Command/CommandSheet.css';
 import './Town.css';
 
@@ -122,7 +124,7 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite' }: Props) 
   const dispatch = useDispatch();
   const state = useSelector(s => s);
   const now = useNow(1000);
-  const bus = useMemo(() => new EventBus(), []);
+  const bus = useMemo(() => new EventBus<TownEvents>(), []);
   const [tool, setTool] = useState('inspect');
   const [useSlot, setUseSlot] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
@@ -165,6 +167,11 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite' }: Props) 
     if (intent.type === 'open-build') onOpenBuild({ col, row, businessId: intent.businessId });
   }, [dispatch, onOpenBuild]);
 
+  useEffect(() => {
+    const offs = [bus.on('tap', c => act(c.col, c.row)), bus.on('zoom-changed', z => setZoom(z.zoom))];
+    return () => offs.forEach(o => o());
+  }, [bus, act]);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     const k = e.key.toLowerCase();
     const dir = ({ arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] } as Record<string, number[]>)[k];
@@ -182,7 +189,7 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite' }: Props) 
     <section className="territory" id="territory-map" aria-label="Territory map">
       <div className={'town-stage' + (zoom > 1 ? ' zoomed' : '')} role="application" tabIndex={0} onKeyDown={onKeyDown}
         aria-label={`Town map. Arrow keys or WASD move. Enter acts on your tile. Plus and minus zoom. Zone ${zone.name}.`}>
-        <PhaserGame bus={bus} frame={frame} onTap={cell => act(cell.col, cell.row)} onZoom={setZoom}
+        <PhaserGame kind="town" bus={bus} frame={frame} heightFor={townHeight} renderer={rendererFor(graphics)}
           label="Town map." />
       </div>
       <div className="town-controls">

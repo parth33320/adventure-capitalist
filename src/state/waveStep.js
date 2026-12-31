@@ -59,7 +59,7 @@ export function stepWaves({ state, now, hidden, rivals }) {
     hasStore: stores.length > 0, activeWave: null,
   });
   if (!verdict.ok) return actions;
-  const planned = planWave({ now, seed: town.seed, waveCount: town.waveCount, power, stores, rivals: rivals.getRivals({ playerPower: power }) });
+  const planned = planWave({ now, seed: town.seed, waveCount: town.waveCount, power, stores, rivals: rivals.listRivals({ playerPower: power, now }) });
   if (planned) actions.push(waveSpawnedAction(planned));
   return actions;
 }

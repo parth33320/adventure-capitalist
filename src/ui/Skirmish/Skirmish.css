@@ -1,0 +1,45 @@
+.skirmish-sheet .drawer-body { display: block; }
+.rules-list { margin: 8px 0; padding-left: 18px; font-size: 14px; }
+.rules-list li { margin: 4px 0; }
+.deck { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.deck li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
+  padding: 8px 10px; background: var(--background); border: 1px solid var(--border); border-left: 3px solid var(--success); min-width: 0;
+}
+.deck li.locked { border-left-color: var(--muted); border-style: dashed; color: var(--muted); }
+.deck-why { grid-column: 2 / -1; font-size: 13px; }
+.deck-key, .sk-card-key { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border: 1px solid var(--border); font-size: 12px; }
+.deck-cost { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Battle */
+.sk-hud { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+.sk-hud > span { min-width: 0; }
+.sk-energy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+.sk-energy-bar { display: block; height: 10px; background: var(--background); border: 1px solid var(--border); }
+.sk-energy-bar > span { display: block; height: 100%; background: var(--accent); }
+.sk-stage { min-width: 0; }
+.town-wrap.skirmish-wrap { touch-action: manipulation; }
+.sk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
+.sk-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "key name" "key cost";
+  align-items: center; gap: 2px 8px; min-height: 56px; padding: 6px 10px; text-align: left;
+  background: var(--surface-raised); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius);
+  font: 600 14px var(--font-sans); cursor: pointer; min-width: 0;
+}
+.sk-card .sk-card-key { grid-area: key; }
+.sk-card .sk-card-name { grid-area: name; min-width: 0; }
+.sk-card .sk-card-cost { grid-area: cost; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sk-card.selected { outline: 2px solid var(--accent); background: var(--background); }
+.sk-card.gated { border-style: dashed; color: var(--muted); }
+.sk-card.waiting { opacity: .72; }
+.sk-lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.sk-lanes .ui-btn { min-height: 52px; }
+.sk-help { font-size: 13px; }
+.sk-summary h3 { display: flex; align-items: center; gap: 8px; }
+.sk-summary .actions, .sk-confirm .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 768px) {
+  .sk-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 359px) {
+  .sk-lanes { grid-template-columns: minmax(0, 1fr); }
+}

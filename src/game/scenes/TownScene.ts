@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { BAND, wavePosition } from '../../engine/territory';
 import { GEAR } from '../../engine/gear';
-import { EventBus, type TownFrame } from '../EventBus';
+import { EventBus, type TownFrame, type TownEvents } from '../EventBus';
+import { TextPool } from '../TextPool';
 import {
   TILE, viewFor, clampCenter, toDisplay, worldOf, tileAtWorld, nextZoom, pinchZoom, ZOOM_MIN, ZOOM_MAX,
   type View,
@@ -25,8 +26,7 @@ export class TownScene extends Phaser.Scene {
   private view!: View;
   private staticG!: Phaser.GameObjects.Graphics;
   private dynG!: Phaser.GameObjects.Graphics;
-  private pool: Phaser.GameObjects.Text[] = [];
-  private poolUsed = 0;
+  private texts!: TextPool;
   private staticKey = '';
   private dirty = true;
   private lastPaint = 0;
@@ -37,7 +37,7 @@ export class TownScene extends Phaser.Scene {
   private offs: (() => void)[] = [];
   private painted = false;
 
-  constructor(private bus: EventBus, private dpr: number) {
+  constructor(private bus: EventBus<TownEvents>, private dpr: number) {
     super('TownScene');
   }
 
@@ -45,6 +45,7 @@ export class TownScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(CSS.bg);
     this.staticG = this.add.graphics().setDepth(0);
     this.dynG = this.add.graphics().setDepth(2);
+    this.texts = new TextPool(this);
     this.input.addPointer(1);
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
@@ -168,17 +169,9 @@ export class TownScene extends Phaser.Scene {
     }
   }
 
+  // size is in CSS pixels, so labels read the same at every zoom and on every phone.
   private label(s: string, x: number, y: number, color: string, size: number, ox = 0, oy = 0) {
-    let t = this.pool[this.poolUsed];
-    if (!t) {
-      t = this.add.text(0, 0, '', { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: '10px' }).setDepth(3);
-      t.setResolution(Math.max(2, this.dpr * 2));
-      this.pool.push(t);
-    }
-    this.poolUsed += 1;
-    // Sizes are CSS pixels, so text is equally readable at every zoom and on every phone.
-    t.setVisible(true).setText(s).setColor(color).setFontSize(Math.max(1, size / this.view.scale)).setOrigin(ox, oy).setPosition(x, y);
-    return t;
+    return this.texts.label(s, x, y, color, size, this.view.scale * this.dpr, this.dpr, ox, oy);
   }
 
   private paint(f: TownFrame) {
@@ -187,7 +180,7 @@ export class TownScene extends Phaser.Scene {
     const rows = plan.rows;
     const key = [plan.seed, plan.bands, mode, f.enhanced].join('|');
     if (key !== this.staticKey) { this.paintStatic(f); this.staticKey = key; }
-    this.poolUsed = 0;
+    this.texts.begin();
     const g = this.dynG;
     g.clear();
     const at = (col: number, row: number) => {
@@ -287,7 +280,7 @@ export class TownScene extends Phaser.Scene {
       const h = this.view.worldH;
       g.fillStyle(C.cyan, 0.06).fillRect(0, (Date.now() / 40) % h, this.view.worldW, 2);
     }
-    for (let i = this.poolUsed; i < this.pool.length; i++) this.pool[i].setVisible(false);
+    this.texts.end();
   }
 
   private statusMark(g: Phaser.GameObjects.Graphics, status: string, x: number, y: number) {
