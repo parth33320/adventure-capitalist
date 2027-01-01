@@ -19,7 +19,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - name: Run existing tests
-        run: CI=true npm test -- --watchAll=false
+        run: CI=true npm test
       - name: Generate blueprint card (one Gemini call)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
