@@ -94,7 +94,8 @@ export type TapIntent =
   | { type: 'invalid'; message: string }
   | { type: 'place'; kind: string; col: number; row: number; viaSlot: boolean; cost: number; message: string }
   | { type: 'select-store'; id: string; move: true }
-  | { type: 'open-build'; col: number; row: number; businessId: string | null; message: string; move: true }
+  | { type: 'select-rival'; id: string; name: string; stunned: boolean; move: false }
+  | { type: 'open-build'; col: number; row: number; businessId: string | null; message: string; move: false }
   | { type: 'blank'; message: string; move: true };
 
 export interface TapInput {
@@ -105,10 +106,11 @@ export interface TapInput {
   state: EmpireState;
   layout: Layout;
   slotsFree: number;
+  now?: number;
 }
 
 // What a tap on one tile means. The scene and the keyboard share this, so they can never disagree.
-export function resolveTap({ col, row, tool, useSlot, state, layout, slotsFree }: TapInput): TapIntent {
+export function resolveTap({ col, row, tool, useSlot, state, layout, slotsFree, now = Date.now() }: TapInput): TapIntent {
   if (bandOf(col) >= layout.bands) return { type: 'locked', message: 'That zone is still locked. Install more upgrades to open it.' };
   if (tool !== 'inspect') {
     const v = validatePlacement({
@@ -128,11 +130,17 @@ export function resolveTap({ col, row, tool, useSlot, state, layout, slotsFree }
   const fog = at(layout.fogPlots);
   if (fog) {
     const b = state.businesses[fog];
-    return { type: 'open-build', col, row, businessId: fog, move: true,
+    return { type: 'open-build', col, row, businessId: fog, move: false,
       message: `${b.name} is fogged. Code its slice, then buy it for $${b.price.toLocaleString()}. Opening the build drawer.` };
   }
+  // A rival shop stands on a plot, so it must be checked before the empty-plot fallback.
+  const rival = (layout.rivalPlots || []).find(r => r.col === col && r.row === row);
+  if (rival) {
+    const shields = (state.raids && state.raids.rivalShields) || {};
+    return { type: 'select-rival', id: rival.id, name: rival.name, stunned: (shields[rival.id] || 0) > now, move: false };
+  }
   if (layout.town.tiles[row][col] === 'plot') {
-    return { type: 'open-build', col, row, businessId: null, move: true, message: 'Unbuilt plot. Opening the build drawer.' };
+    return { type: 'open-build', col, row, businessId: null, move: false, message: 'Unbuilt plot. Opening the build drawer.' };
   }
   return { type: 'blank', move: true, message: 'Nothing to build here. Plots sit beside the roads.' };
 }

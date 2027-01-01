@@ -8,6 +8,8 @@ import { getSecurityCoverage } from '../../state/reducers/features';
 import { selectLayout } from '../../state/selectors';
 import { liveRating } from '../../state/waveStep';
 import { estimateIncomePerSec } from '../../utils/game';
+import { rivalSource } from '../../utils/rivals';
+import { rivalVictims } from '../../state/income';
 import { townMove, placeDefenseAction, reclaimStoreAction, equipGearAction } from '../../state/actions';
 import { Button, Badge, ChoiceGroup, Toggle, Icon } from '../kit/ui';
 import { enhancedActive, rendererFor } from '../../utils/graphics';
@@ -118,11 +120,52 @@ function StorePanel({ id }: { id: string }) {
   );
 }
 
+// Detail panel for one rival shop: who runs it, whether it is stunned, whose customers it takes, and a Skirmish link.
+function RivalPanel({ id, onSkirmish, onClose }: { id: string; onSkirmish: (rivalId: string) => void; onClose: () => void }) {
+  const state = useSelector(s => s) as EmpireState;
+  const now = useNow(1000);
+  const [note, setNote] = useState('');
+  const layout = selectLayout(state) as Layout;
+  const shop = layout.rivalPlots.find((r: { id: string }) => r.id === id) as { id: string; name: string; col: number; row: number } | undefined;
+  if (!shop) return null;
+  const power = Math.max(1, estimateIncomePerSec(state));
+  const rival = rivalSource.listRivals({ playerPower: power, now }).find((r: { id: string }) => r.id === id);
+  const stunnedUntil = (state.raids.rivalShields || {})[id] || 0;
+  const stunned = stunnedUntil > now;
+  const victims = rivalVictims(state, id, now);
+  const ticket = rivalSource.requestRaid({ rivalId: id, player: { power, cash: state.balance.amount }, now, ledger: state.raids });
+  const lock = stunned
+    ? `${shop.name} is stunned for ${Math.ceil((stunnedUntil - now) / 60000)} more minute(s). It takes no customers until then.`
+    : ticket.ok ? '' : ticket.reason;
+  return (
+    <section className="store-panel rival-panel" aria-label="Rival shop panel">
+      <div className="store-head">
+        <strong>{shop.name}</strong>
+        <span className="rival-tag mono">{rivalSource.label}</span>
+        <button type="button" className="drawer-close" aria-label="Close rival panel" onClick={onClose}><Icon name="close" /></button>
+      </div>
+      <dl className="stats mono">
+        <dt>Owner</dt><dd>{rival ? `${rival.name}, power ${rival.power.toFixed(1)}, bracket ${rival.bracket}` : 'Unknown rival'}</dd>
+        <dt>Status</dt><dd>{stunned ? `STUNNED, ${Math.ceil((stunnedUntil - now) / 1000)}s left` : rival && rival.idle ? 'ACTIVE SHOP, OWNER IDLE' : 'ACTIVE'}</dd>
+        <dt>Taking customers from</dt>
+        <dd>{victims.length ? victims.map(v => `${v.name} (-${Math.round(v.pct * 100)}%)`).join(', ') : 'None of your stores right now'}</dd>
+      </dl>
+      <p className="muted">A rival shop only takes customers from your stores in the same city block, never more than 15%. Beating its owner in a Skirmish stuns the shop for 15 minutes.</p>
+      <div className="actions">
+        <Button variant="primary" locked={!!lock} reason={lock} onBlocked={setNote} onClick={() => onSkirmish(id)}>Raid in Skirmish</Button>
+      </div>
+      <div className="notice" role="status">{note}</div>
+    </section>
+  );
+}
+
 interface Props {
   onOpenBuild?: (info?: { col: number; row: number; businessId: string | null }) => void;
   graphics?: string;
   // A tool the objective card asked for. The counter lets the same tool be requested twice.
   requestedTool?: { tool: string; n: number } | null;
+  // Opens the Skirmish sheet with this rival highlighted.
+  onSkirmish?: (rivalId: string) => void;
 }
 
 const KEYS = {
@@ -131,7 +174,7 @@ const KEYS = {
 
 // Playable top-down town, drawn by a Phaser scene. The scene paints and reports taps. Every rule runs
 // here against the single store, so the keyboard, touch and tests all go through the same code.
-export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite', requestedTool = null }: Props) {
+export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite', requestedTool = null, onSkirmish = () => {} }: Props) {
   const dispatch = useDispatch();
   const state = useSelector(s => s) as EmpireState;
   const now = useNow(1000);
@@ -139,6 +182,7 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite', requested
   const [tool, setTool] = useState('inspect');
   const [useSlot, setUseSlot] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedRival, setSelectedRival] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [zoom, setZoom] = useState(1);
   const [toast, setToast] = useState<TownFrame['toast']>(null);
@@ -239,8 +283,15 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite', requested
       sfx.pass();
       return;
     }
-    // Tap-and-drive: the car heads for the tapped tile.
-    if (drive) target.current = { col, row };
+    // Tap-and-drive only for open ground and roads. Stores, rival shops and plots are selected, never driven onto.
+    if (drive && intent.type === 'blank') target.current = { col, row };
+    if (intent.type === 'select-rival') {
+      setSelected(null);
+      setSelectedRival(intent.id);
+      setNotice(`${intent.name}${intent.stunned ? ' is stunned.' : ' is a rival shop.'} See the rival panel below the map.`);
+      return;
+    }
+    setSelectedRival(null);
     if (intent.type === 'select-store') { setSelected(intent.id); setNotice(''); return; }
     setSelected(null);
     setNotice(intent.message);
@@ -344,6 +395,7 @@ export function TownPanel({ onOpenBuild = () => {}, graphics = 'lite', requested
         ))}
       </ul>
       {selected && <StorePanel id={selected} />}
+      {selectedRival && <RivalPanel id={selectedRival} onSkirmish={onSkirmish} onClose={() => setSelectedRival(null)} />}
     </section>
   );
 }

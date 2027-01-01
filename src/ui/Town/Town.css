@@ -106,3 +106,7 @@
 @media (min-width: 1100px) and (pointer: fine) {
   .dpad { display: none; }
 }
+
+.rival-panel { border-left-color: var(--destructive); }
+.rival-panel .store-head { flex-wrap: wrap; }
+.rival-panel .store-head strong { flex: 1 1 auto; min-width: 0; }

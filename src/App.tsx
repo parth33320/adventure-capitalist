@@ -64,6 +64,7 @@ function App() {
   const [drawer, setDrawer] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [commandOpen, setCommandOpen] = useState(false);
   const [skirmishOpen, setSkirmishOpen] = useState(false);
+  const [skirmishFocus, setSkirmishFocus] = useState<string | null>(null);
   const [commandTab, setCommandTab] = useState('quarter');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audio, setAudio] = useState(getAudioSettings());
@@ -172,7 +173,7 @@ function App() {
           <ObjectiveCard onAction={onObjective} />
           <ThreatBanner onViewMap={goTown} onDefend={() => openCommand('raids')} />
           <ObjectiveCard compact onAction={onObjective} />
-          <TownPanel graphics={graphics} requestedTool={requestedTool} onOpenBuild={info => openBuild(info && info.businessId ? sliceForStore(info.businessId) : null)} />
+          <TownPanel graphics={graphics} requestedTool={requestedTool} onSkirmish={id => { setSkirmishFocus(id); openSkirmish(); }} onOpenBuild={info => openBuild(info && info.businessId ? sliceForStore(info.businessId) : null)} />
           <div className="main-tools">
             <Managers onOpenBuild={(id: string) => openBuild(id)} />
           </div>
@@ -211,7 +212,7 @@ function App() {
         <CommandSheet key={commandTab} initialTab={commandTab} withDrawer={drawer.open} onClose={() => setCommandOpen(false)} />
       )}
       {skirmishOpen && (
-        <SkirmishSheet withDrawer={drawer.open} graphics={graphics} onClose={() => setSkirmishOpen(false)} />
+        <SkirmishSheet withDrawer={drawer.open} graphics={graphics} focusRivalId={skirmishFocus} onClose={() => { setSkirmishOpen(false); setSkirmishFocus(null); }} />
       )}
       {drawer.open && (
         <BuildDrawer key={drawer.id || 'list'} initialId={drawer.id} onClose={() => setDrawer({ open: false, id: null })} />

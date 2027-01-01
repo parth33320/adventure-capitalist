@@ -38,7 +38,16 @@ export function rivalPressureFor(state: EmpireState, businessId: string, now: nu
   const rivals = layout.rivalPlots.map(r => ({ ...r, stunned: (shields[r.id] || 0) > now }));
   const p = marketPressure({ seed: state.town.seed, plot: layout.storePlots[businessId], rivals, level: storeLevel(state, businessId), paused: state.town.paused });
   const first = rivals.find(r => p.rivalIds.includes(r.id));
-  return { pct: p.pct, rivalName: first ? first.name : '' };
+  return { pct: p.pct, rivalName: first ? first.name : '', rivalIds: p.rivalIds };
+}
+
+// Which of your installed stores one rival shop is taking customers from, and how much.
+export function rivalVictims(state: EmpireState, rivalId: string, now: number) {
+  return Object.values(state.businesses)
+    .filter(b => b.quantityPurchased > 0)
+    .map(b => ({ id: b.id, name: b.name, p: rivalPressureFor(state, b.id, now) }))
+    .filter(x => x.p.rivalIds.includes(rivalId))
+    .map(x => ({ id: x.id, name: x.name, pct: x.p.pct }));
 }
 
 // What one store earns per run, with every multiplier applied. One function, used by the cards and the map.

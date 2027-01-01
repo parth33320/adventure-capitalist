@@ -43,3 +43,6 @@
 @media (max-width: 359px) {
   .sk-lanes { grid-template-columns: minmax(0, 1fr); }
 }
+
+.rivals li.focused { border-color: var(--accent); outline: 1px solid var(--accent); }
+.focus-tag { font-size: 11px; color: var(--accent); letter-spacing: .04em; }

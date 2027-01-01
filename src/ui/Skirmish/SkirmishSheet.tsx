@@ -41,10 +41,12 @@ interface Props {
   onClose: () => void;
   withDrawer?: boolean;
   graphics?: string;
+  // A rival picked from its shop on the town map. Its row is highlighted.
+  focusRivalId?: string | null;
 }
 
 // Quick, opt-in lane skirmish against an AI Rival (Offline). Every rule comes from the pure engine and raids.js.
-export function SkirmishSheet({ onClose, withDrawer = false, graphics = 'lite' }: Props) {
+export function SkirmishSheet({ onClose, withDrawer = false, graphics = 'lite', focusRivalId = null }: Props) {
   const dispatch = useDispatch();
   const store = useStore();
   const now = useNow(1000);
@@ -196,9 +198,9 @@ export function SkirmishSheet({ onClose, withDrawer = false, graphics = 'lite' }
                 const t = ticketFor(r);
                 const shielded = (ledger.rivalShields[r.id] || 0) > now;
                 return (
-                  <li key={r.id}>
+                  <li key={r.id} className={focusRivalId === r.id ? 'focused' : ''} ref={el => { if (el && focusRivalId === r.id && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }}>
                     <div>
-                      <strong>{r.name}</strong>
+                      <strong>{r.name}</strong>{focusRivalId === r.id && <span className="focus-tag mono"> FROM THE MAP</span>}
                       <span className="mono muted"> power {r.power.toFixed(1)}, bracket {r.bracket}</span>
                       <span className="rival-tag mono">{r.label}</span>
                       <div className="mono muted">

@@ -10,6 +10,12 @@ import { planTown, resolveTap } from './townPlan';
 import { EventBus } from './EventBus';
 import { townMove, buyBusiness } from '../state/actions';
 import type { EmpireState } from '../state/types';
+import { createElement } from 'react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
+import { StoreProvider } from '../state/StoreProvider';
+import App from '../App';
+import { blockOf } from '../engine/territory';
+import { createOfflineRivalSource } from '../engine/rivalSource';
 
 const fresh = () => createStore(rootReducer as never) as unknown as { getState: () => EmpireState; dispatch: (a: unknown) => void };
 
@@ -211,5 +217,93 @@ describe('event bus', () => {
 
   test('generateTown stays deterministic per seed', () => {
     expect(generateTown(1337).tiles).toEqual(generateTown(1337).tiles);
+  });
+});
+
+// ---- Tapping a rival shop ----
+
+describe('tapping a rival shop', () => {
+  const layoutOf = (s: EmpireState) => selectLayout(s) as unknown as {
+    town: { tiles: string[][] };
+    rivalPlots: { id: string; name: string; col: number; row: number }[];
+    storePlots: Record<string, { col: number; row: number }>;
+    fogPlots: Record<string, { col: number; row: number }>;
+  };
+
+  test('returns select-rival for every rival plot, never open-build, and never moves the car', () => {
+    const state = fresh().getState();
+    const layout = layoutOf(state);
+    expect(layout.rivalPlots.length).toBeGreaterThan(1);
+    layout.rivalPlots.forEach(r => {
+      // Rival shops stand on plot tiles, which is why they must be checked before the plot fallback.
+      expect(layout.town.tiles[r.row][r.col]).toBe('plot');
+      const t = resolveTap({ col: r.col, row: r.row, tool: 'inspect', useSlot: false, state, layout: layout as never, slotsFree: 0, now: 1000 });
+      expect(t).toEqual({ type: 'select-rival', id: r.id, name: r.name, stunned: false, move: false });
+    });
+    const r = layout.rivalPlots[0];
+    const stunnedState = { ...state, raids: { rivalShields: { [r.id]: 5000 }, history: [] } };
+    expect(resolveTap({ col: r.col, row: r.row, tool: 'inspect', useSlot: false, state: stunnedState, layout: layout as never, slotsFree: 0, now: 1000 }))
+      .toMatchObject({ type: 'select-rival', stunned: true });
+    // Fogged stores still open the build drawer, but do not drive the car there either.
+    const fog = layout.fogPlots.newspaper_delivery;
+    expect(resolveTap({ ...fog, tool: 'inspect', useSlot: false, state, layout: layout as never, slotsFree: 0 })).toMatchObject({ type: 'open-build', move: false });
+  });
+
+  const renderAt = (cell: { col: number; row: number }, own?: string) => {
+    const store = fresh();
+    const s = store.getState();
+    store.dispatch({
+      type: 'HYDRATE',
+      payload: {
+        ...s,
+        balance: { amount: 1000 },
+        businesses: own ? { ...s.businesses, [own]: { ...s.businesses[own], quantityPurchased: 1 } } : s.businesses,
+        town: { ...s.town, avatar: cell },
+      },
+    });
+    render(createElement(StoreProvider, { store: store as never, children: createElement(App) }));
+    fireEvent.keyDown(screen.getAllByRole('application')[0], { key: 'Enter' });
+    return store;
+  };
+
+  test('shows the rival panel with its label, whose customers it takes, and a Skirmish link, never the build drawer', () => {
+    const state = fresh().getState();
+    const layout = layoutOf(state);
+    const all = { ...layout.storePlots, ...layout.fogPlots };
+    const seed = state.town.seed;
+    // A rival with an active owner that shares a block with one of your plots.
+    const active = new Set(createOfflineRivalSource({ seed: 42, count: 5 }).listRivals({ playerPower: 1, now: 0 }).filter(r => !r.idle).map(r => r.id));
+    const pick = layout.rivalPlots.find(r => active.has(r.id) && Object.values(all).some(p => blockOf(seed, p.col, p.row) === blockOf(seed, r.col, r.row)))
+      || layout.rivalPlots.find(r => active.has(r.id))!;
+    const victim = Object.keys(all).find(id => blockOf(seed, all[id].col, all[id].row) === blockOf(seed, pick.col, pick.row));
+    const store = renderAt({ col: pick.col, row: pick.row }, victim);
+    expect(screen.queryByRole('dialog', { name: 'Build drawer' })).toBeNull();
+    const panel = screen.getByRole('region', { name: 'Rival shop panel' });
+    expect(within(panel).getByText(pick.name)).toBeInTheDocument();
+    expect(within(panel).getByText('AI Rival (Offline)')).toBeInTheDocument();
+    expect(within(panel).getByText('ACTIVE')).toBeInTheDocument();
+    expect(within(panel).getByText('Taking customers from')).toBeInTheDocument();
+    if (victim) expect(within(panel).getByText(new RegExp(`${store.getState().businesses[victim].name} \\(-\\d+%\\)`))).toBeInTheDocument();
+    // The car stays where it is.
+    expect(store.getState().town.avatar).toEqual({ col: pick.col, row: pick.row });
+    fireEvent.click(within(panel).getByText('Raid in Skirmish'));
+    const sheet = screen.getByRole('dialog', { name: 'Skirmish' });
+    expect(within(sheet).getByText('FROM THE MAP')).toBeInTheDocument();
+  });
+
+  test('a stunned rival explains why the Skirmish link is locked', () => {
+    const state = fresh().getState();
+    const r = layoutOf(state).rivalPlots[0];
+    const store = fresh();
+    const s = store.getState();
+    store.dispatch({ type: 'HYDRATE', payload: { ...s, balance: { amount: 1000 }, town: { ...s.town, avatar: { col: r.col, row: r.row } }, raids: { rivalShields: { [r.id]: Date.now() + 10 * 60000 }, history: [] } } });
+    render(createElement(StoreProvider, { store: store as never, children: createElement(App) }));
+    fireEvent.keyDown(screen.getAllByRole('application')[0], { key: 'Enter' });
+    const panel = screen.getByRole('region', { name: 'Rival shop panel' });
+    expect(within(panel).getByText(/^STUNNED, \d+s left$/)).toBeInTheDocument();
+    act(() => { fireEvent.click(within(panel).getByText('Raid in Skirmish')); });
+    expect(within(panel).getByText(/is stunned for \d+ more minute/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Skirmish' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Build drawer' })).toBeNull();
   });
 });
