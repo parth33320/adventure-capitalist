@@ -92,8 +92,8 @@ describe('skirmish tech gates and bonuses', () => {
   test('one gate for both sides: guards and barricades always, the rest from your Empire', () => {
     expect(availableCards(bare)).toEqual(['guard', 'barricade']);
     expect(cardGate('turret', bare)).toMatch(/Place a turret/);
-    expect(cardGate('firewall', bare)).toMatch(/firewall node or mount a security slice/);
-    expect(cardGate('packet', bare)).toMatch(/security slice/);
+    expect(cardGate('firewall', bare)).toMatch(/firewall node or install a security upgrade/);
+    expect(cardGate('packet', bare)).toMatch(/security upgrade/);
     expect(availableCards({ ...bare, cyberCount: 1 })).toEqual(['guard', 'barricade', 'firewall', 'packet']);
     expect(availableCards(strong)).toEqual(CARD_ORDER);
     // Rivals use the very same gate function.

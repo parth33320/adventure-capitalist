@@ -141,9 +141,10 @@ function MasteryPanel({ blueprint, level, mounted, tune, onTune }) {
       </div>
       <p className="mono mastery-effect">
         {describeEffect(blueprint.effect, level, tune)}
-        {mounted ? '' : ' (applies when you mount it)'}
+        {mounted ? '' : ' (applies once you install it)'}
       </p>
-      {slotsFor(level) > 0 && <p className="mastery-line"><Icon name="shield" size={12} /> Grants +1 defense slot for the town map.</p>}
+      {slotsFor(level) > 0 && <p className="mastery-line"><Icon name="shield" size={12} /> Free build coupon: earned at Level 3. It lets you place a turret, guard, barricade or firewall for $0.</p>}
+      {isHardened(level) && <p className="mastery-line"><Icon name="shield" size={12} /> Faster bounce-back if raided: a breached store earns half cash for a while before it recovers. Level 4 cuts that wait.</p>}
       {next
         ? <p className="mastery-next"><Icon name="arrow" size={12} /> {next.text}</p>
         : <p className="mastery-line"><Icon name="check" size={12} /> Full code mastery reached.</p>}
@@ -157,11 +158,11 @@ function MasteryPanel({ blueprint, level, mounted, tune, onTune }) {
       </ol>
       {isHardened(level) && mounted && (
         <div className="board-row">
-          <span>Tuning <span className="mono muted">+3% effect per step</span></span>
-          <Stepper label="Tuning" value={tune} min={0} max={TUNE_MAX} onChange={onTune} />
+          <span>Power slider (0 to 5) <span className="mono muted">unlocked at Level 4, +3% income or defense per step</span></span>
+          <Stepper label="Power slider" value={tune} min={0} max={TUNE_MAX} onChange={onTune} />
         </div>
       )}
-      {!isHardened(level) && <p className="muted">Passes after a step-down or on a transfer check never raise mastery.</p>}
+      {!isHardened(level) && <p className="muted">Easy-mode retries and bonus quizzes do not boost this card's bonus. Beat the harder level cleanly to raise it.</p>}
     </section>
   );
 }
@@ -231,9 +232,9 @@ function Slice({ blueprint, onBack }) {
     ? result.results.reduce((acc, t) => ({ ...acc, [t.kind]: (acc[t.kind] || 0) + 1 }), {})
     : {};
   let mountLock = '';
-  if (mounted) mountLock = 'Already mounted on your map.';
-  else if (!green) mountLock = 'Turn every test green to unlock mounting.';
-  else if (blueprint.effect.cost > balance) mountLock = `Needs $${blueprint.effect.cost} to mount. You have $${Math.floor(balance)}.`;
+  if (mounted) mountLock = 'Already installed in your game.';
+  else if (!green) mountLock = 'Turn every test green to unlock installing.';
+  else if (blueprint.effect.cost > balance) mountLock = `Needs $${blueprint.effect.cost} to install. You have $${Math.floor(balance)}.`;
 
   return (
     <div className="slice">
@@ -259,7 +260,7 @@ function Slice({ blueprint, onBack }) {
         </div>
       )}
       {blueprint.debug && <p className="debug-tag"><Icon name="wrench" size={14} /> Debug slice: the code below is Red. Fix it.</p>}
-      {isTransfer && <p className="debug-tag"><Icon name="flask" size={14} /> Transfer check: same idea, new names.</p>}
+      {isTransfer && <p className="debug-tag"><Icon name="flask" size={14} /> Bonus check (same idea, new story): the same skill with new names.</p>}
 
       <Briefing brief={brief} signature={signatureOf(isTransfer ? head.template : (blueprint.steps.find(s => /function/.test(s.template)) || step).template)} debug={!!blueprint.debug && !isTransfer} />
 
@@ -274,9 +275,10 @@ function Slice({ blueprint, onBack }) {
         <Button variant="accent" onClick={run}>Run tests</Button>
         {!isTransfer && (
           <Button variant="primary" locked={!!mountLock} reason={mountLock} onBlocked={setNotice} onClick={mount}>
-            {mounted ? 'Mounted' : 'Live mount'}
+            {mounted ? 'Installed' : 'Install upgrade'}
           </Button>
         )}
+        {!isTransfer && !mounted && <span className="muted install-hint">Turns this code on inside your live game.</span>}
         {isTransfer && <Button onClick={() => { setMode('main'); setResult(null); }}>Back to slice</Button>}
       </div>
       <div className="notice" role="status">{notice}</div>
@@ -353,10 +355,10 @@ function Slice({ blueprint, onBack }) {
 
       {green && !isTransfer && blueprint.transfer && (
         <Button variant="accent" onClick={() => { setMode('transfer'); setResult(null); }}>
-          Take the Transfer Check
+          Take the Bonus Check (same idea, new story)
         </Button>
       )}
-      {isTransfer && green && <p className="ok"><Icon name="check" size={14} /> Transfer check recorded.</p>}
+      {isTransfer && green && <p className="ok"><Icon name="check" size={14} /> Bonus check recorded.</p>}
     </div>
   );
 }

@@ -15,3 +15,9 @@
 .threat-banner { min-width: 0; }
 .tb-text { min-width: 0; flex: 1 1 220px; }
 .tb-actions, .tb-safe { flex-wrap: wrap; min-width: 0; }
+
+.tb-force { flex-wrap: wrap; }
+.tb-warn { font-size: 12px; }
+
+.tb-force { flex-wrap: wrap; }
+.tb-warn { font-size: 12px; }

@@ -17,7 +17,7 @@ test('Build drawer: locked mount explains why, then Red to Green to Live Mount',
   fireEvent.click(screen.getByText('Lemonade Profit Route'));
 
   // Locked until green, and tapping explains why.
-  fireEvent.click(screen.getByText('Live mount'));
+  fireEvent.click(screen.getByText('Install upgrade'));
   expect(screen.getByText(/Turn every test green/)).toBeInTheDocument();
 
   // Wrong choice is red.
@@ -29,7 +29,7 @@ test('Build drawer: locked mount explains why, then Red to Green to Live Mount',
   fireEvent.click(screen.getByText('n * (price - cost)'));
   fireEvent.click(screen.getByText('Run tests'));
   expect(screen.getByText('GREEN')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('Live mount'));
+  fireEvent.click(screen.getByText('Install upgrade'));
   expect(store.getState().features.mounted.lemonade_profit.effect.factor).toBe(2);
 });
 
@@ -116,7 +116,7 @@ describe('Question briefing', () => {
     fireEvent.click(screen.getByText('Lemonade Profit Route'));
     fireEvent.click(screen.getByText('n * (price - cost)'));
     fireEvent.click(screen.getByText('Run tests'));
-    fireEvent.click(screen.getByText('Take the Transfer Check'));
+    fireEvent.click(screen.getByText('Take the Bonus Check (same idea, new story)'));
     expect(screen.getByText('Bottled Lemonade Net Profit')).toBeInTheDocument();
     expect(screen.queryByText('Lemonade Profit Route')).toBeNull();
     expect(screen.getByText('bottlesSold')).toBeInTheDocument();
@@ -214,7 +214,7 @@ describe('Level 1 multiple-choice teaching', () => {
     openLemonade();
     fireEvent.click(screen.getByText('n * (price - cost)'));
     fireEvent.click(screen.getByText('Run tests'));
-    fireEvent.click(screen.getByText('Take the Transfer Check'));
+    fireEvent.click(screen.getByText('Take the Bonus Check (same idea, new story)'));
     expect(screen.getByText('Step-by-step & Line Guide')).toBeInTheDocument();
     expect(screen.getByText(/\/\/ n = whole bottles sold, never negative/)).toBeInTheDocument();
     expect(screen.getByText(/Same shape as the cup shift/)).toBeInTheDocument();
@@ -412,14 +412,23 @@ describe('Threat banner and Safe Mode', () => {
 });
 
 describe('Territory map', () => {
-  test('keyboard moves the avatar and describes where it is', () => {
-    const store = setup();
-    const map = screen.getByRole('application');
-    fireEvent.keyDown(map, { key: 'ArrowRight' });
-    fireEvent.keyDown(map, { key: 'd' });
-    fireEvent.keyDown(map, { key: 's' });
-    expect(store.getState().town.avatar).toEqual({ col: 3, row: 2 });
-    expect(screen.getByText(/You are on/)).toBeInTheDocument();
+  test('holding W drives the car forward, releasing it coasts to a stop, and the caption says where YOU are', () => {
+    vi.useFakeTimers();
+    try {
+      const store = setup();
+      const map = screen.getAllByRole('application')[0];
+      fireEvent.keyDown(map, { key: 'w' });
+      act(() => { vi.advanceTimersByTime(900); });
+      fireEvent.keyUp(map, { key: 'w' });
+      act(() => { vi.advanceTimersByTime(3000); });
+      const av = store.getState().town.avatar;
+      expect(av.col).toBeGreaterThan(1);
+      expect(av.row).toBe(1);
+      expect(screen.getByText(/YOU are on/)).toBeInTheDocument();
+      expect(screen.getByText(/tap or drag, or use WASD or arrows to drive/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('placing a defense charges cash and unaffordable ones explain why', () => {
@@ -456,10 +465,13 @@ describe('Town panel', () => {
     const roster = screen.getByRole('list', { name: 'Stores' });
     fireEvent.click(within(roster).getByText('Lemonade stand'));
     const panel = screen.getByRole('region', { name: 'Store panel' });
-    expect(within(panel).getByText('Atelier garment')).toBeInTheDocument();
+    // A lemonade stand gets supplies, never Atelier garments.
+    expect(within(panel).getByText('Supply and equipment')).toBeInTheDocument();
     expect(within(panel).getByText('Security rig')).toBeInTheDocument();
-    fireEvent.click(within(panel).getByText(/Tailored coat/));
-    expect(within(panel).getByText(/Mount the Atelier Affix Table slice/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/Silk apron|Tailored coat|Runway gown/)).toBeNull();
+    expect(within(panel).getByText(/Insulated cooler/)).toBeInTheDocument();
+    fireEvent.click(within(panel).getByText(/Neon sign/));
+    expect(within(panel).getByText(/Reach mastery Level 4/)).toBeInTheDocument();
     fireEvent.click(within(panel).getByText(/Tripwire rig/));
     expect(store.getState().town.gear.lemonade_stand[1]).toBe('tripwire_rig');
     expect(store.getState().balance.amount).toBe(400);
@@ -572,5 +584,92 @@ describe('Packet defense', () => {
     setup();
     fireEvent.click(screen.getByText('Build'));
     expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+  });
+});
+
+describe('Playtest fixes', () => {
+  afterEach(() => localStorage.clear());
+
+  test('the Next Objective card shows one step and its button opens the right code card', () => {
+    const store = setup();
+    act(() => { store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 1 } }); });
+    const card = screen.getByRole('region', { name: 'Next objective' });
+    expect(within(card).getByText('STEP 2 OF 6')).toBeInTheDocument();
+    fireEvent.click(within(card).getByText('Open Lemonade Profit Route'));
+    expect(screen.getByRole('dialog', { name: 'Build drawer' })).toBeInTheDocument();
+    expect(screen.getAllByText('Lemonade Profit Route').length).toBeGreaterThan(0);
+  });
+
+  test('the roadmap lists locked features to build next', () => {
+    setup();
+    const card = screen.getByRole('region', { name: 'Next objective' });
+    fireEvent.click(within(card).getByText('Roadmap: build next'));
+    const map = within(card).getByLabelText('Roadmap');
+    expect(within(map).getByText('Fashion Atelier garments')).toBeInTheDocument();
+    expect(within(map).getByText('Oceans zone')).toBeInTheDocument();
+  });
+
+  test('choosing a defense shows what to do next, and Cancel leaves placement mode', () => {
+    setup();
+    fireEvent.click(screen.getByText('Guard ($80)'));
+    expect(screen.getByText('Placing Guard: tap any highlighted green tile on the map to build ($80).')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(screen.queryByText(/Placing Guard/)).toBeNull();
+  });
+
+  test('the objective card can put you straight into placement mode', () => {
+    const store = setup();
+    act(() => {
+      store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 1 } });
+      store.dispatch({ type: 'MOUNT_FEATURE', payload: { blueprintId: 'lemonade_profit', effect: { kind: 'multiplier', business: 'lemonade_stand', factor: 2, cost: 0 } } });
+      store.dispatch({ type: 'MOUNT_FEATURE', payload: { blueprintId: 'automation_timer', effect: { kind: 'automation', business: 'lemonade_stand', cost: 0 } } });
+    });
+    const card = screen.getByRole('region', { name: 'Next objective' });
+    fireEvent.click(within(card).getByText('Place a turret ($200)'));
+    expect(screen.getByText(/Placing Turret: tap any highlighted green tile/)).toBeInTheDocument();
+  });
+
+  test('free build coupons are named in plain English', () => {
+    setup();
+    expect(screen.getByText(/Use a free build coupon/)).toBeInTheDocument();
+    expect(screen.getByText(/Earned at Level 3. Places a turret, guard, barricade or firewall for \$0/)).toBeInTheDocument();
+  });
+
+  test('Start wave now drops the shield and a wave arrives', () => {
+    const store = setup();
+    act(() => { store.dispatch({ type: 'HYDRATE', payload: { ...store.getState(), empire: { ...store.getState().empire, shieldUntil: Date.now() + 600000 } } }); });
+    expect(screen.getByText('Your shield ends right away.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Drop shield and start a wave'));
+    expect(store.getState().empire.shieldUntil).toBe(0);
+    expect(store.getState().town.nextWaveAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  test('Reset save asks in-app first, then starts fresh at $0 and clears legacy keys', () => {
+    localStorage.setItem('AdventureCapitalist_State', '{"balance":{"amount":500}}');
+    const store = setup();
+    act(() => { store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: 700 } }); });
+    fireEvent.click(screen.getByText('Sound'));
+    const sheet = screen.getByRole('dialog', { name: 'Sound and graphics settings' });
+    expect(within(sheet).getByText(/older Adventure Capitalist save is on this device/)).toBeInTheDocument();
+    fireEvent.click(within(sheet).getByText('Reset save / Start fresh ($0)'));
+    // Nothing happens until the player confirms.
+    expect(store.getState().balance.amount).toBe(700);
+    fireEvent.click(within(sheet).getByText('Keep my save'));
+    expect(store.getState().balance.amount).toBe(700);
+    fireEvent.click(within(sheet).getByText('Reset save / Start fresh ($0)'));
+    fireEvent.click(within(sheet).getByText('Yes, start fresh'));
+    expect(store.getState().balance.amount).toBe(0);
+    expect(localStorage.getItem('AdventureCapitalist_State')).toBeNull();
+    expect(within(sheet).getByText(/Save cleared/)).toBeInTheDocument();
+  });
+
+  test('the build drawer speaks plain English', () => {
+    setup();
+    fireEvent.click(screen.getByText('Build'));
+    fireEvent.click(screen.getByText('Lemonade Profit Route'));
+    expect(screen.getByText('Install upgrade')).toBeInTheDocument();
+    expect(screen.getByText('Turns this code on inside your live game.')).toBeInTheDocument();
+    expect(screen.getByText(/Easy-mode retries and bonus quizzes do not boost this card's bonus/)).toBeInTheDocument();
+    expect(screen.queryByText(/Live mount|step-down|Transfer check/)).toBeNull();
   });
 });

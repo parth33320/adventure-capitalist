@@ -18,6 +18,12 @@ const PATHS = {
   alert: 'M8 2l6.5 11.5h-13zM8 6.5v3.5M8 12v.5',
   shield: 'M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z',
   minus: 'M3 8h10',
+  'arrow-up': 'M3 10l5-5 5 5',
+  'arrow-down': 'M3 6l5 5 5-5',
+  'arrow-left': 'M10 3L5 8l5 5',
+  stop: 'M4 4h8v8H4z',
+  reset: 'M3 8a5 5 0 105-5H5M5 1L3 3l2 2',
+  map: 'M2 4l4-2 4 2 4-2v10l-4 2-4-2-4 2zM6 2v10M10 4v10',
   plus: 'M3 8h10M8 3v10',
   target: 'M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M8 6.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z',
 };
@@ -112,7 +118,7 @@ export function Badge({ status }) {
   const map = {
     green: { icon: 'check', text: 'GREEN' },
     red: { icon: 'cross', text: 'RED' },
-    mounted: { icon: 'build', text: 'MOUNTED' },
+    mounted: { icon: 'build', text: 'INSTALLED' },
     idle: { icon: 'flask', text: 'NOT RUN' },
     hardened: { icon: 'shield', text: 'HARDENED' },
     contested: { icon: 'alert', text: 'CONTESTED' },

@@ -3,8 +3,8 @@
 export const MASTERY = {
   1: { mult: 1, name: 'Multiple choice', bonus: 'Base effect' },
   2: { mult: 1.25, name: 'Free text', bonus: '+25% effect and counts toward the daily R&D ticket' },
-  3: { mult: 1.5, name: 'Expanded', bonus: '+50% effect and +1 defense slot' },
-  4: { mult: 2, name: 'Full code', bonus: '+100% effect, Hardened badge, faster store recovery, tuning unlocked' },
+  3: { mult: 1.5, name: 'Expanded', bonus: '+50% effect and 1 free build coupon' },
+  4: { mult: 2, name: 'Full code', bonus: '+100% effect, Hardened badge, faster bounce-back if raided, power slider unlocked' },
 };
 
 export const TUNE_MAX = 5;

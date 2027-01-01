@@ -85,7 +85,7 @@ describe('mastery rewards climbing Level 1 to 4', () => {
 
   test('upgrade text names the next level and what it adds', () => {
     expect(nextMastery(1).text).toMatch(/Upgrade at Level 2 \(\+25%/);
-    expect(nextMastery(2).text).toMatch(/Level 3.*defense slot/);
+    expect(nextMastery(2).text).toMatch(/Level 3.*free build coupon/);
     expect(nextMastery(3).text).toMatch(/Level 4.*Hardened/);
     expect(nextMastery(4)).toBeNull();
     expect(describeEffect(mult, 4)).toBe('lemonade stand income x4');
@@ -457,7 +457,7 @@ describe('procedural town and defense placement', () => {
   });
 
   test('mastery slots pay for a defense instead of cash', () => {
-    expect(validatePlacement(args({ useSlot: true, slotsFree: 0, cash: 0 })).reason).toMatch(/No free defense slot/);
+    expect(validatePlacement(args({ useSlot: true, slotsFree: 0, cash: 0 })).reason).toMatch(/No free build coupon/);
     expect(validatePlacement(args({ useSlot: true, slotsFree: 1, cash: 0 }))).toEqual({ ok: true, cost: 0, viaSlot: true });
   });
 
@@ -482,7 +482,8 @@ describe('procedural town and defense placement', () => {
     const store = freshStore();
     store.dispatch(mountFeature('lemonade_profit', { kind: 'multiplier', business: 'lemonade_stand', factor: 2, cost: 0 }, 3));
     const layout = selectLayout(store.getState());
-    const used = new Set([...Object.values(layout.storePlots), ...Object.values(layout.annexPlots)].map(p => `${p.col},${p.row}`));
+    // Stores, locked stores, annexes and rival shops all occupy their plots.
+    const used = new Set([...Object.values(layout.storePlots), ...Object.values(layout.fogPlots), ...Object.values(layout.annexPlots), ...layout.rivalPlots].map(p => `${p.col},${p.row}`));
     const spots = layout.town.plots.filter(p => bandOf(p.col) < layout.bands && !used.has(`${p.col},${p.row}`));
     store.dispatch(placeDefenseAction({ kind: 'guard', col: spots[0].col, row: spots[0].row, viaSlot: true }));
     expect(store.getState().town.defenses).toHaveLength(1);

@@ -7,11 +7,13 @@ export const processBackgroundCalculating = (state, closeTime) => {
   let earning = 0;
   const now = (new Date()).getTime();
   closeTime = closeTime || now;
-  // Older or partial saves may lack slices. The reducer fills the rest in afterwards.
-  state.businesses = state.businesses || {};
+  // Older or partial saves may lack slices. A missing slice stays missing, so the reducer fills in its
+  // defaults. Writing an empty {} here would replace every default business with nothing.
+  const hadBusinesses = !!state.businesses;
+  const list = hadBusinesses ? state.businesses : {};
   state.balance = state.balance || { amount: 0 };
 
-  Object.values(state.businesses).forEach(item => {
+  Object.values(list).forEach(item => {
     // auto running businesses
     if (item.quantityPurchased && item.hasManager && item.lastRun) {
       const elapsedSeconds = Math.floor((now - item.lastRun)/1000);
@@ -31,8 +33,9 @@ export const processBackgroundCalculating = (state, closeTime) => {
         earning += item.profit * getMultiplier(state.features, item.id);
       }
     }
-    state.businesses[item.id] = item;
+    list[item.id] = item;
   });
+  if (hadBusinesses) state.businesses = list;
   
   state.balance.amount += earning;
   

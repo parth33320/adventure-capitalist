@@ -31,7 +31,7 @@ export function canHireManager({ manager, balance, features }) {
     return {
       ok: false,
       needsSlice: slice,
-      reason: `Automation slice required: build and mount "${AUTOMATION_TITLES[slice] || slice}" first.`,
+      reason: `Automation slice required: build and install "${AUTOMATION_TITLES[slice] || slice}" first.`,
     };
   }
   if (balance < manager.price) {

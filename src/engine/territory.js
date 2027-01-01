@@ -98,7 +98,7 @@ export function validatePlacement({ town, kind, col, row, bands, storePlots, ann
   if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || row < 0 || col >= town.cols || row >= town.rows) {
     return { ok: false, reason: 'That tile is outside the map.' };
   }
-  if (bandOf(col) >= bands) return { ok: false, reason: 'That zone is still locked. Mount more slices to open it.' };
+  if (bandOf(col) >= bands) return { ok: false, reason: 'That zone is still locked. Install more upgrades to open it.' };
   const type = town.tiles[row][col];
   if (def.on === 'road' && type !== 'road') return { ok: false, reason: 'Barricades block roads. Place one on a road tile.' };
   if (def.on === 'ground' && type === 'road') return { ok: false, reason: `${def.label}s go beside the road, not on it.` };
@@ -109,7 +109,7 @@ export function validatePlacement({ town, kind, col, row, bands, storePlots, ann
   ].some(p => `${p.col},${p.row}` === key);
   if (taken) return { ok: false, reason: 'Something is already built on that tile.' };
   if (useSlot) {
-    if (slotsFree < 1) return { ok: false, reason: 'No free defense slot. Reach mastery Level 3 or 4 on a slice to earn one.' };
+    if (slotsFree < 1) return { ok: false, reason: 'No free build coupon left. Reach Level 3 on a code card to earn one.' };
     return { ok: true, cost: 0, viaSlot: true };
   }
   if (cash < def.cost) return { ok: false, reason: `${def.label} costs $${def.cost}. You have $${Math.floor(cash)}.` };
@@ -136,4 +136,48 @@ export function wavePosition(town, target, progress) {
   if (dist <= leg1) return { col: dist, row: lane };
   const dir = target.row >= lane ? 1 : -1;
   return { col: target.col, row: lane + dir * (dist - leg1) };
+}
+
+// ---------------------------------------------------------------------------
+// Rival stores. AI Rival (Offline) businesses sit on open plots in the Roads zone. A rival in the same
+// city block takes a capped share of your store's customers. It never wipes income.
+// ---------------------------------------------------------------------------
+export const RIVAL_STORE_COUNT = 3;
+// Customer share lost to a same-block rival, by your store's mastery level (0 = upgrade not installed).
+export const RIVAL_PRESSURE_BY_LEVEL = [0.15, 0.12, 0.1, 0.08, 0.05];
+export const RIVAL_PRESSURE_MIN = 0.05;
+export const RIVAL_PRESSURE_MAX = 0.15;
+export const RIVAL_PRESSURE_EXTRA = 0.02;
+
+export const roadOffsets = seed => {
+  const s = Math.abs(Math.floor(seed)) || 1;
+  return { rowOff: s % 4, colOff: Math.floor(s / 4) % 6 };
+};
+// City blocks sit between roads. Two tiles share a block when no road runs between them.
+export function blockOf(seed, col, row) {
+  const { rowOff, colOff } = roadOffsets(seed);
+  return `${Math.floor((col - colOff) / 6)},${Math.floor((row - rowOff) / 4)}`;
+}
+
+// Picks spread-out plots in the Roads band that no store or annex can ever use.
+export function assignRivalPlots(town, reserved, count = RIVAL_STORE_COUNT) {
+  const used = new Set(reserved.map(p => `${p.col},${p.row}`));
+  const pool = town.plots.filter(p => bandOf(p.col) === 0 && (p.col + p.row) % 3 === 2 && !used.has(`${p.col},${p.row}`));
+  if (!pool.length) return [];
+  const picks = [];
+  for (let i = 0; i < count && i < pool.length; i++) {
+    picks.push(pool[Math.floor((i * (pool.length - 1)) / Math.max(1, count - 1))]);
+  }
+  return picks.filter((p, i, a) => a.findIndex(q => q.col === p.col && q.row === p.row) === i);
+}
+
+// rivals: [{ id, col, row, stunned }]. level: mastery of the store's own code card, 0 if not installed.
+export function marketPressure({ seed, plot, rivals, level = 0, paused = false }) {
+  if (!plot || paused) return { pct: 0, rivalIds: [] };
+  const block = blockOf(seed, plot.col, plot.row);
+  const near = rivals.filter(r => !r.stunned && blockOf(seed, r.col, r.row) === block);
+  if (!near.length) return { pct: 0, rivalIds: [] };
+  const base = RIVAL_PRESSURE_BY_LEVEL[Math.max(0, Math.min(4, Math.floor(level) || 0))];
+  const pct = Math.min(RIVAL_PRESSURE_MAX, Math.max(RIVAL_PRESSURE_MIN, base + RIVAL_PRESSURE_EXTRA * (near.length - 1)));
+  return { pct: Math.round(pct * 100) / 100, rivalIds: near.map(r => r.id) };
 }

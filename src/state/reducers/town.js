@@ -1,6 +1,6 @@
 import {
   TOWN_MOVE, TOWN_PLACE_DEFENSE, TOWN_SET_PAUSED, WAVE_SCHEDULED, WAVE_SPAWNED, WAVE_DEFENDED,
-  WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED, EQUIP_GEAR,
+  WAVE_RESOLVED, STORE_RECLAIMED, STORES_EXPIRED, EQUIP_GEAR, WAVE_FORCED,
 } from '../actionTypes';
 import { moveAvatar } from '../../engine/territory';
 import { applyContest, newStore, expireContested } from '../../engine/waves';
@@ -39,6 +39,8 @@ export default function(state = initialState, action) {
         activeWave: action.payload.paused ? null : state.activeWave,
         lastWave: action.payload.paused && state.activeWave ? 'Safe Mode called off the incoming wave.' : state.lastWave,
       };
+    case WAVE_FORCED:
+      return { ...state, nextWaveAt: action.payload.now };
     case WAVE_SCHEDULED:
       return { ...state, nextWaveAt: action.payload.nextWaveAt };
     case WAVE_SPAWNED:

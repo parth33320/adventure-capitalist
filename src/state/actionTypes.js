@@ -28,3 +28,4 @@ export const WAVE_RESOLVED = "WAVE_RESOLVED";
 export const STORE_RECLAIMED = "STORE_RECLAIMED";
 export const STORES_EXPIRED = "STORES_EXPIRED";
 export const EQUIP_GEAR = "EQUIP_GEAR";
+export const WAVE_FORCED = "WAVE_FORCED";

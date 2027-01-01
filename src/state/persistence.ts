@@ -154,3 +154,30 @@ export function createEmpireStore(adapter: PersistenceAdapter = new LocalStorage
   const persistence = attachPersistence(store, adapter);
   return { store, adapter, persistence };
 }
+
+// ---- Start fresh ----
+// Every key a save can live under: this build and the original Adventure Capitalist build.
+export const SAVE_KEYS = [STATE_KEY, CLOSED_KEY, LEGACY_STATE_KEY, LEGACY_CLOSED_KEY];
+export const RESET_SAVE = 'RESET_SAVE';
+
+// True when an old Adventure Capitalist save is on this device. That save is loaded once if no
+// Empire.TDD save exists, which is why a first visit can start with cash and managers already running.
+export function hasLegacySave(storage: Storage = localStorage): boolean {
+  try { return storage.getItem(LEGACY_STATE_KEY) !== null; } catch { return false; }
+}
+
+export function clearSaves(storage: Storage = localStorage): string[] {
+  const removed: string[] = [];
+  SAVE_KEYS.forEach(k => {
+    try { if (storage.getItem(k) !== null) { storage.removeItem(k); removed.push(k); } } catch { /* blocked storage */ }
+  });
+  return removed;
+}
+
+// Clears every save key and puts the store back to a brand-new $0 empire. Settings such as sound and
+// graphics are kept. The fresh state is then saved like any other change.
+export function resetSave(store: EmpireStore, storage: Storage = localStorage) {
+  const removed = clearSaves(storage);
+  store.dispatch({ type: RESET_SAVE });
+  return removed;
+}

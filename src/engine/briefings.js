@@ -36,7 +36,7 @@ const E = (label, input, expected, notExpected, why) => ({ label, input, expecte
 export const BRIEFINGS = {
   lemonade_profit: {
     prompt: 'Return the profit of one lemonade shift. Every cup you actually sell earns its price minus what it cost to make. Partial or negative cups sell nothing.',
-    context: 'Your Lemonade Stand earns this profit every cycle, so a correct formula doubles its income when you mount it.',
+    context: 'Your Lemonade Stand earns this profit every cycle, so a correct formula doubles its income when you install it.',
     glossary: [
       T('cups', 'How many cups you tried to sell. Bad data can make this fractional or negative.'),
       T('price', 'Money received per cup, in dollars.'),
@@ -95,7 +95,7 @@ export const BRIEFINGS = {
   },
   patch_ownership: {
     prompt: 'Return true only when the signed-in user may change the item: they own it, or they are an admin. No user at all means false.',
-    context: 'Mounting this raises your security coverage and stops strangers editing other players\' businesses.',
+    context: 'Installing this raises your security coverage and stops strangers editing other players\' businesses.',
     glossary: [
       T('user', 'The signed-in person: an object with id and role, or null when nobody is logged in.'),
       T('item', 'The record someone wants to change. Its ownerId says who owns it.'),
@@ -168,7 +168,7 @@ export const BRIEFINGS = {
 
   automation_timer: {
     prompt: 'Return how many whole cycles a business finished since it last ran. Measure elapsed time safely: never negative, and never more than one hour.',
-    context: 'A manager runs your business on a timer while you are away. A safe timer cannot be fooled by a clock set backwards or a giant time jump, so mounting this slice is what lets you hire managers.',
+    context: 'A manager runs your business on a timer while you are away. A safe timer cannot be fooled by a clock set backwards or a giant time jump, so installing this slice is what lets you hire managers.',
     glossary: [
       T('lastRun', 'The time, in milliseconds, when the business last finished a cycle.'),
       T('now', 'The current time in milliseconds.'),

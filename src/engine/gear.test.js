@@ -5,8 +5,9 @@ import { ratingFor, cyberRating, CYBER_SLICES, countCyberSlices, storeFactor, ex
 import { DEFENSE_KINDS } from './territory';
 import { createOfflineRivalSource } from './rivalSource';
 import {
-  GEAR, AFFIX_COUNT, slotLayout, incomeBonus, rigBonus, validateEquip, ATELIER_SLICE,
+  GEAR, AFFIX_COUNT, slotLayout, incomeBonus, rigBonus, validateEquip, ATELIER_SLICE, BUSINESS_NICHE, gearFor,
 } from './gear';
+import businesses from '../data/businesses';
 import { equipGearAction, placeDefenseAction, setPausedAction } from '../state/actions';
 import { selectLayout } from '../state/selectors';
 
@@ -17,16 +18,39 @@ const mountEffect = (store, id, effect, mastery = 1) => {
 const cash = (store, n) => store.dispatch({ type: 'INCREASE_BALANCE', payload: { amount: n } });
 
 describe('gear rules', () => {
-  test('two slots, a third rig slot at mastery level 4', () => {
-    expect(slotLayout(0)).toEqual(['style', 'rig']);
-    expect(slotLayout(1)).toEqual(['style', 'rig', 'rig']);
+  test('each store gets one socket that fits its business, one rig socket, and a second rig at Level 4', () => {
+    expect(slotLayout(0, 'lemonade_stand')).toEqual(['supply', 'rig']);
+    expect(slotLayout(0, 'movie_studio')).toEqual(['style', 'rig']);
+    expect(slotLayout(0, 'bank')).toEqual(['infra', 'rig']);
+    expect(slotLayout(1, 'lemonade_stand')).toEqual(['supply', 'rig', 'rig']);
   });
 
-  test('garments follow the Atelier rarity table: more affixes, more income', () => {
+  test('every business maps to a niche, and only the two couture businesses get garments', () => {
+    Object.keys(businesses).forEach(id => expect(BUSINESS_NICHE[id]).toBeDefined());
+    const fashion = Object.keys(BUSINESS_NICHE).filter(id => BUSINESS_NICHE[id] === 'fashion').sort();
+    expect(fashion).toEqual(['hockey_team', 'movie_studio']);
+  });
+
+  test('no gowns on a lemonade stand: each store only sees gear that fits its theme', () => {
+    const lemonade = gearFor('lemonade_stand', 'supply');
+    expect(lemonade).toEqual(['cooler_magic', 'juicer_rare', 'neon_legendary']);
+    expect(lemonade.some(id => /silk/.test(id))).toBe(false);
+    expect(gearFor('lemonade_stand', 'style')).toEqual([]);
+    expect(gearFor('movie_studio', 'style')).toEqual(['silk_magic', 'silk_rare', 'silk_legendary']);
+    expect(gearFor('bank', 'infra')).toEqual(['cdn_magic', 'scaler_rare', 'zerotrust_legendary']);
+    expect(gearFor('pizza_delivery', 'rig')).toEqual(['tripwire_rig', 'waf_rig', 'vault_rig']);
+    Object.keys(BUSINESS_NICHE).forEach(id => {
+      slotLayout(0, id).forEach(slot => gearFor(id, slot).forEach(g => expect(GEAR[g].slot).toBe(slot)));
+    });
+  });
+
+  test('themed upgrades follow the Atelier rarity table: more affixes, more income', () => {
     expect(AFFIX_COUNT).toEqual({ common: 0, magic: 2, rare: 4, legendary: 6 });
     expect(incomeBonus([])).toBe(1);
     expect(incomeBonus(['silk_magic'])).toBeCloseTo(1.04, 8);
     expect(incomeBonus(['silk_legendary'])).toBeCloseTo(1.12, 8);
+    expect(incomeBonus(['cooler_magic'])).toBeCloseTo(1.04, 8);
+    expect(incomeBonus(['zerotrust_legendary'])).toBeCloseTo(1.12, 8);
     // Rigs never change income.
     expect(incomeBonus([null, 'tripwire_rig'])).toBe(1);
   });
@@ -37,14 +61,18 @@ describe('gear rules', () => {
     expect(rigBonus(undefined)).toEqual({ physical: 0, cyber: 0 });
   });
 
-  const base = { index: 0, ownsStore: true, row: [], cash: 1000, mounted: {}, hardened: 0, cyberCount: 0 };
+  const base = { index: 0, ownsStore: true, row: [], cash: 1000, mounted: {}, hardened: 0, cyberCount: 0, businessId: 'movie_studio' };
   test('equip validation explains every refusal', () => {
     expect(validateEquip({ ...base, itemId: 'nope' }).ok).toBe(false);
-    expect(validateEquip({ ...base, itemId: 'silk_magic', ownsStore: false }).reason).toMatch(/Buy and mount/);
+    expect(validateEquip({ ...base, itemId: 'silk_magic', ownsStore: false }).reason).toMatch(/Buy this store first/);
     expect(validateEquip({ ...base, itemId: 'silk_magic' }).reason).toMatch(/Atelier Affix Table/);
-    expect(validateEquip({ ...base, itemId: 'tripwire_rig' }).reason).toMatch(/fits a rig slot/);
+    expect(validateEquip({ ...base, itemId: 'silk_magic', businessId: 'lemonade_stand', mounted: { [ATELIER_SLICE]: {} } }).reason)
+      .toMatch(/does not fit this store.*atelier garment socket/);
+    expect(validateEquip({ ...base, itemId: 'tripwire_rig' }).reason).toMatch(/security rig socket/);
     expect(validateEquip({ ...base, itemId: 'tripwire_rig', index: 2 }).reason).toMatch(/not open yet/);
-    expect(validateEquip({ ...base, itemId: 'waf_rig', index: 1 }).reason).toMatch(/security slice/);
+    expect(validateEquip({ ...base, itemId: 'waf_rig', index: 1 }).reason).toMatch(/security upgrade/);
+    expect(validateEquip({ ...base, itemId: 'scaler_rare', businessId: 'bank' }).reason).toMatch(/Automation Timer/);
+    expect(validateEquip({ ...base, itemId: 'cooler_magic', businessId: 'lemonade_stand' })).toEqual({ ok: true, cost: 100 });
     expect(validateEquip({ ...base, itemId: 'vault_rig', index: 1 }).reason).toMatch(/Level 4/);
     expect(validateEquip({ ...base, itemId: 'tripwire_rig', index: 1, cash: 10 }).reason).toMatch(/costs \$100/);
     expect(validateEquip({ ...base, itemId: 'tripwire_rig', index: 1 })).toEqual({ ok: true, cost: 100 });
@@ -62,12 +90,15 @@ describe('gear in the store', () => {
     expect(store.getState().balance.amount).toBe(50);
   });
 
-  test('a locked garment cannot be bought around the UI', () => {
+  test('a lemonade stand takes supplies, never garments, even with the Atelier installed', () => {
     const store = fresh();
     cash(store, 1000);
+    mountEffect(store, ATELIER_SLICE, { kind: 'passive', perSec: 2, cost: 40 });
     store.dispatch(equipGearAction({ businessId: 'lemonade_stand', index: 0, itemId: 'silk_rare' }));
     expect(store.getState().town.gear.lemonade_stand).toBeUndefined();
     expect(store.getState().balance.amount).toBe(1000);
+    store.dispatch(equipGearAction({ businessId: 'lemonade_stand', index: 0, itemId: 'cooler_magic' }));
+    expect(store.getState().town.gear.lemonade_stand[0]).toBe('cooler_magic');
   });
 
   test('a store you do not own cannot be geared', () => {
@@ -77,12 +108,16 @@ describe('gear in the store', () => {
     expect(store.getState().town.gear.newspaper_delivery).toBeUndefined();
   });
 
-  test('mounting the Atelier slice unlocks garments', () => {
+  test('installing the Atelier slice unlocks garments for the couture businesses', () => {
     const store = fresh();
     cash(store, 1000);
+    const s = store.getState();
+    store.dispatch({ type: 'HYDRATE', payload: { ...s, businesses: { ...s.businesses, movie_studio: { ...s.businesses.movie_studio, quantityPurchased: 1 } } } });
+    store.dispatch(equipGearAction({ businessId: 'movie_studio', index: 0, itemId: 'silk_magic' }));
+    expect(store.getState().town.gear.movie_studio).toBeUndefined();
     mountEffect(store, ATELIER_SLICE, { kind: 'passive', perSec: 2, cost: 40 });
-    store.dispatch(equipGearAction({ businessId: 'lemonade_stand', index: 0, itemId: 'silk_magic' }));
-    expect(store.getState().town.gear.lemonade_stand[0]).toBe('silk_magic');
+    store.dispatch(equipGearAction({ businessId: 'movie_studio', index: 0, itemId: 'silk_magic' }));
+    expect(store.getState().town.gear.movie_studio[0]).toBe('silk_magic');
   });
 
   test('a rig raises the rating only for its own store', () => {
@@ -101,7 +136,7 @@ describe('defenses and mastery slots', () => {
     const layout = selectLayout(state);
     for (let r = 0; r < 12; r++) for (let c = 0; c < 6; c++) {
       if (layout.town.tiles[r][c] === 'plot'
-        && ![...Object.values(layout.storePlots), ...Object.values(layout.fogPlots), ...Object.values(layout.annexPlots)].some(p => p.col === c && p.row === r)) return { col: c, row: r };
+        && ![...Object.values(layout.storePlots), ...Object.values(layout.fogPlots), ...Object.values(layout.annexPlots), ...layout.rivalPlots].some(p => p.col === c && p.row === r)) return { col: c, row: r };
     }
     throw new Error('no plot');
   };

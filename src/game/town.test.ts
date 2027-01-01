@@ -135,12 +135,12 @@ describe('town plan', () => {
   test('gear sockets: two slots, a third once a slice reaches mastery level 4', () => {
     const base = fresh().getState();
     const plan = planTown(base, selectLayout(base) as never, 0);
-    expect(plan.stores[0].slots).toEqual(['style', 'rig']);
+    expect(plan.stores[0].slots).toEqual(['supply', 'rig']);
     const hardened = {
       ...base,
       features: { ...base.features, mounted: { x: { effect: { kind: 'passive', perSec: 1, cost: 0 }, at: 0, mastery: 4, tune: 0 } } },
     } as EmpireState;
-    expect(planTown(hardened, selectLayout(hardened) as never, 0).stores[0].slots).toEqual(['style', 'rig', 'rig']);
+    expect(planTown(hardened, selectLayout(hardened) as never, 0).stores[0].slots).toEqual(['supply', 'rig', 'rig']);
   });
 });
 

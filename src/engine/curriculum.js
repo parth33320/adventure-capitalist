@@ -393,7 +393,7 @@ export const SPECS = [
     fx: { kind: 'automation', business: 'lemonade_stand', cost: 0 },
     entry: 'automationCycles', args: 'lastRun, now, intervalMs',
     pre: '  const maxMs = 3600000;\n  const elapsed = Math.min(Math.max(0, now - lastRun), maxMs);\n',
-    summary: 'Teach a business to run itself: count finished cycles safely. Mounting this unlocks hiring managers.',
+    summary: 'Teach a business to run itself: count finished cycles safely. Installing this unlocks hiring managers.',
     task: 'Write automationCycles(lastRun, now, intervalMs): how many whole cycles finished, using clamped elapsed time.',
     opts: ['intervalMs > 0 ? Math.floor(elapsed / intervalMs) : 0', 'Math.floor((now - lastRun) / intervalMs)', 'Math.round(elapsed / intervalMs)'],
     hints: ['Only count cycles that fully finished.', 'Guard the division when the interval is zero.'],

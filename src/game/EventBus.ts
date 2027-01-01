@@ -18,12 +18,22 @@ export interface TownFrame {
   reduceMotion: boolean;
   selectedId: string | null;
   recoveryShield: boolean;
+  // The player's car, in engine tile units.
+  vehicle: { x: number; y: number; heading: number; speed: number };
+  // Placement mode: the chosen defense and every tile it may stand on.
+  placement: { tool: string; tiles: { col: number; row: number }[] } | null;
+  // A short floating note on the map, such as 'Turret built!'.
+  toast: { text: string; ok: boolean; col: number; row: number; at: number } | null;
+  // Defense rating the current wave faces, for the on-map fight.
+  waveRating: number;
 }
 
 export interface TownEvents extends BaseEvents<TownFrame> {
   zoom: { dir: 1 | -1 } | { value: number };
   recenter: undefined;
   tap: { col: number; row: number };
+  hover: { col: number; row: number } | null;
+  overview: undefined;
   'zoom-changed': { zoom: number };
 }
 

@@ -36,8 +36,8 @@ export const CARD_ORDER = ['guard', 'barricade', 'turret', 'firewall', 'packet']
 // One tech gate for both sides. profile: { turrets, firewalls, cyberCount }
 export function cardGate(card, profile) {
   if (card === 'turret' && profile.turrets < 1) return 'Place a turret in your town to unlock it here.';
-  if (card === 'firewall' && profile.firewalls < 1 && profile.cyberCount < 1) return 'Place a firewall node or mount a security slice to unlock it.';
-  if (card === 'packet' && profile.cyberCount < 1) return 'Mount a security slice (for example escape_html) to learn exploit packets.';
+  if (card === 'firewall' && profile.firewalls < 1 && profile.cyberCount < 1) return 'Place a firewall node or install a security upgrade to unlock it.';
+  if (card === 'packet' && profile.cyberCount < 1) return 'Install a security upgrade (for example escape_html) to learn exploit packets.';
   return '';
 }
 export const availableCards = profile => CARD_ORDER.filter(c => !cardGate(c, profile));

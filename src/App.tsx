@@ -10,11 +10,12 @@ import { SettingsPanel } from './ui/Settings/SettingsPanel';
 import { CommandSheet } from './ui/Command/CommandSheet';
 import { SkirmishSheet } from './ui/Skirmish/SkirmishSheet';
 import { TownPanel } from './ui/Town/TownPanel';
+import { ObjectiveCard, type ObjectiveAction } from './ui/Objective/ObjectiveCard';
 import { ThreatBanner } from './ui/Command/ThreatBanner';
 import { useWaveLoop } from './ui/Command/useWaveLoop';
 import { objectToList } from './utils/game';
 import { getPassivePerSec } from './state/reducers/features';
-import { increaseBalance, accrueAction } from './state/actions';
+import { increaseBalance, accrueAction, startWaveNowAction } from './state/actions';
 import { storeIncome } from './state/income';
 import { BLUEPRINTS } from './engine/blueprints';
 import { nextNudge } from './engine/director';
@@ -67,6 +68,7 @@ function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audio, setAudio] = useState(getAudioSettings());
   const [graphics, setGraphics] = useState(loadGraphics);
+  const [requestedTool, setRequestedTool] = useState<{ tool: string; n: number } | null>(null);
   const wide = useMedia(SIDE_BY_SIDE_QUERY, true);
   useWaveLoop();
 
@@ -97,6 +99,15 @@ function App() {
     setSettingsOpen(false);
     const el = document.getElementById('territory-map');
     if (el && el.scrollIntoView) el.scrollIntoView();
+  };
+
+  // One handler for every Next Objective button.
+  const onObjective = (a: ObjectiveAction) => {
+    if (a.kind === 'build') openBuild(a.id);
+    else if (a.kind === 'skirmish') openSkirmish();
+    else if (a.kind === 'wave') dispatch(startWaveNowAction(Date.now()));
+    else if (a.kind === 'tool') { setRequestedTool(r => ({ tool: a.tool, n: (r ? r.n : 0) + 1 })); goTown(); }
+    else if (a.kind === 'stores') { const el = document.querySelector('.businesses'); if (el && el.scrollIntoView) el.scrollIntoView(); }
   };
 
   const passive = getPassivePerSec(features);
@@ -158,8 +169,10 @@ function App() {
           </div>
         </nav>
         <div className="main">
+          <ObjectiveCard onAction={onObjective} />
           <ThreatBanner onViewMap={goTown} onDefend={() => openCommand('raids')} />
-          <TownPanel graphics={graphics} onOpenBuild={info => openBuild(info && info.businessId ? sliceForStore(info.businessId) : null)} />
+          <ObjectiveCard compact onAction={onObjective} />
+          <TownPanel graphics={graphics} requestedTool={requestedTool} onOpenBuild={info => openBuild(info && info.businessId ? sliceForStore(info.businessId) : null)} />
           <div className="main-tools">
             <Managers onOpenBuild={(id: string) => openBuild(id)} />
           </div>

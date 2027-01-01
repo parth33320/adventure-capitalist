@@ -2,7 +2,7 @@ import React from 'react';
 import { useSelector, useDispatch, useStore } from '../../state/StoreProvider';
 import { KIND_LABEL } from '../../engine/waves';
 import { liveRating } from '../../state/waveStep';
-import { setPausedAction, waveDefendedAction } from '../../state/actions';
+import { setPausedAction, waveDefendedAction, startWaveNowAction } from '../../state/actions';
 import { useNow } from '../../utils/useNow';
 import { Button, Icon, Toggle } from '../kit/ui';
 import './ThreatBanner.css';
@@ -45,13 +45,26 @@ export function ThreatBanner({ onViewMap, onDefend }) {
       </>
     );
   } else if (shieldMins > 0) {
-    body = <span className="tb-text"><Icon name="shield" size={14} /> <strong>RECOVERY SHIELD:</strong> <span className="mono">{shieldMins} min</span> left. No waves while it holds.</span>;
+    body = (
+      <>
+        <span className="tb-text"><Icon name="shield" size={14} /> <strong>RECOVERY SHIELD:</strong> <span className="mono">{shieldMins} min</span> left. No waves while it holds.</span>
+        <span className="tb-actions tb-force">
+          <Button variant="accent" onClick={() => dispatch(startWaveNowAction(Date.now()))}>Drop shield and start a wave</Button>
+          <span className="tb-warn muted">Your shield ends right away.</span>
+        </span>
+      </>
+    );
   } else {
     const wait = town.nextWaveAt ? Math.max(0, Math.ceil((town.nextWaveAt - now) / 1000)) : null;
     body = (
-      <span className="tb-text"><Icon name="check" size={14} /> <strong>NO INCOMING THREATS.</strong>{' '}
-        {wait === null ? 'Waves begin once you own a store.' : wait > 0 ? <>Next wave in about <span className="mono">{wait}s</span>.</> : 'A wave may arrive any moment.'}
-      </span>
+      <>
+        <span className="tb-text"><Icon name="check" size={14} /> <strong>NO INCOMING THREATS.</strong>{' '}
+          {wait === null ? 'Waves begin once you own a store.' : wait > 0 ? <>Next wave in about <span className="mono">{wait}s</span>.</> : 'A wave may arrive any moment.'}
+        </span>
+        <span className="tb-actions tb-force">
+          <Button variant="accent" onClick={() => dispatch(startWaveNowAction(Date.now()))}>Start wave now</Button>
+        </span>
+      </>
     );
   }
 

@@ -46,7 +46,7 @@ export function Managers({ onOpenBuild = (_slice) => {} }) {
             {graceList.length > 0 && (
               <div className="manager-grace" role="status">
                 <Icon name="hint" size={14} /> Automation slice required: {graceList.map(m => m.name).join(', ')} keep working for now, but
-                mount "{sliceName(requiredSlice(graceList[0].businessId))}" to run them properly.
+                install "{sliceName(requiredSlice(graceList[0].businessId))}" to run them properly.
                 <Button variant="accent" onClick={() => jump(requiredSlice(graceList[0].businessId))}>Open slice</Button>
               </div>
             )}

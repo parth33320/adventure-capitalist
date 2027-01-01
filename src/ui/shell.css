@@ -250,3 +250,11 @@ body {
 /* Nav labels never split mid-word, even at 320px. */
 .side-bar .ui-btn { word-break: normal; overflow-wrap: normal; }
 @media (max-width: 359px) { .side-bar .ui-btn { font-size: 10px; letter-spacing: 0; } }
+
+/* The settings sheet never grows past the screen; it scrolls instead. */
+.settings-sheet { max-height: calc(100dvh - 88px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.reset-save { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.reset-save h3 { margin: 0 0 6px; font-size: 14px; }
+.reset-confirm { margin-top: 8px; padding: 8px; border: 1px solid var(--destructive); border-left: 3px solid var(--destructive); background: var(--background); }
+.reset-confirm p { margin: 0 0 8px; font-size: 14px; }
+.reset-confirm .actions { display: flex; flex-wrap: wrap; gap: 8px; }

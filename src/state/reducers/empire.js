@@ -1,4 +1,4 @@
-import { BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, WAVE_RESOLVED } from '../actionTypes';
+import { BORROW, REPAY, ACCRUE, SHARK_DEAL, DECLINE_OFFER, QUARTER_ROLLED, RAID_SETTLED, PROMOTE, WAVE_RESOLVED, WAVE_FORCED } from '../actionTypes';
 
 export const BURST_MS = 120000;
 
@@ -41,6 +41,8 @@ export default function(state = initialState, action) {
         pendingOffer: action.payload.offer,
         pendingRaid: !!action.payload.raid,
       };
+    case WAVE_FORCED:
+      return { ...state, shieldUntil: 0 };
     case RAID_SETTLED:
       return {
         ...state,
